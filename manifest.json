@@ -1,0 +1,16 @@
+{
+  "name": "Broker Sauda Book",
+  "short_name": "Sauda Book",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ea580c",
+  "icons": [
+    {
+      "src": "IMG-20261226-WA0026.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

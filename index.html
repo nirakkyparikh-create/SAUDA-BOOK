@@ -635,4 +635,52 @@ function pfpick(){PF="";render()}
 async function psv(id,i){const s=S.saudas.find(x=>x.id===id),d=s.dels[i],a=+$("y_a").value;if(!a||a<=0)return toast("Amount bharein");const dt=$("y_d").value||today();d.pays=[...(d.pays||[]),{id:uid(),date:dt,amt:a}];if($("y_f").checked){d.paid=true;d.pdate=dt}else if(pInfo(s,d).state==="paid")d.pdate=dt;if(await put("saudas",id,strip(s))){close_();render();if(PAYFROM!=="pb")dh(id);toast("Payment darj ho gaya ✓")}}
 function localDB(){const ls={},g=c=>{try{return JSON.parse(localStorage.getItem("sb_"+c)||"{}")}catch(e){return{}}},emit=c=>{const o=g(c),docs=Object.keys(o).map(id=>({id,data:()=>o[id]}));(ls[c]||[]).forEach(f=>f({docs}))};return{doc:p=>{const[c,id]=p.split("/");return{set:async d=>{const o=g(c);o[id]=d;localStorage.setItem("sb_"+c,JSON.stringify(o));emit(c)},delete:async()=>{const o=g(c);delete o[id];localStorage.setItem("sb_"+c,JSON.stringify(o));emit(c)}}},collection:c=>({onSnapshot:f=>{ls[c]=ls[c]||[];ls[c].push(f);emit(c);return()=>{ls[c]=(ls[c]||[]).filter(x=>x!==f)}}})}}
 (async()=>{try{PF=localStorage.getItem("sb_pf")||""}catch(e){}render();try{db=window.claude?await claude.use("db"):localDB()}catch(e){db=localDB()}if(PF)sub();render()})();
-</script></body></html>
+</script>
+<script>
+async function shi(id,side){
+  const s=S.saudas.find(x=>x.id===id);if(!s)return;
+  const cap=msg(s,1,side,1);
+  try{
+    const img=new Image();img.src=BANNER;
+    await new Promise((r,j)=>{img.onload=r;img.onerror=j;});
+    const sz=Math.max(img.width,img.height,1080),pd=Math.round(sz*0.05);
+    const cv=document.createElement("canvas");cv.width=sz;cv.height=sz;
+    const cx=cv.getContext("2d");cx.fillStyle="#ffffff";cx.fillRect(0,0,sz,sz);
+    const sc=Math.min((sz-pd*2)/img.width,(sz-pd*2)/img.height);
+    const w=img.width*sc,h=img.height*sc;
+    cx.drawImage(img,(sz-w)/2,(sz-h)/2,w,h);
+    const bl=await new Promise(r=>cv.toBlob(r,"image/jpeg",0.92));
+    const f=new File([bl],"sauda.jpg",{type:"image/jpeg"});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:cap});return;}
+  }catch(e){}
+  try{await navigator.clipboard.writeText(cap);}catch(e){}
+  window.open("https://wa.me/?text="+encodeURIComponent(cap),"_blank");
+}
+const PDF_ICO='<svg viewBox="0 0 24 24" width="18" height="18" style="vertical-align:-4px;margin-right:4px"><path fill="#ff4d5a" d="M2 9a2 2 0 0 1 2-2h4.5l1.8 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9z"/><path fill="#ffffff" d="M13 8h5l2 2v8h-7V8z"/><path fill="#ffffff" d="M9 2l7.5 2.2-4.8 3-1.2-2.6L9 2z"/><text x="3.5" y="18.5" fill="#ffffff" font-size="5.5" font-weight="bold" font-family="sans-serif">PDF</text></svg>';
+function addQuickBtns(){
+  document.querySelectorAll("button").forEach(b=>{
+    if(b.dataset.qb)return;
+    const oc=b.getAttribute("onclick")||"";
+    if(/Send/i.test(b.textContent)&&!/(PDF|Reminder)/i.test(b.textContent)&&/'([^']+)'/.test(oc)){
+      const id=oc.match(/'([^']+)'/)[1];
+      if(!S.saudas||!S.saudas.some(x=>x.id===id))return;
+      b.dataset.qb="1";
+      const b1=document.createElement("button");
+      b1.className=b.className;
+      b1.style.cssText="background:#f97316;color:#fff;border-color:#f97316;";
+      b1.innerHTML=b.innerHTML.replace(/Send/i,"Dono");
+      b1.onclick=()=>shi(id,"both");
+      const b2=document.createElement("button");
+      b2.className=b.className;
+      b2.style.cssText="background:#38bdf8;color:#fff;border-color:#0ea5e9;font-weight:700;";
+      b2.innerHTML=PDF_ICO+"PDF";
+      b2.onclick=()=>open_(`<h2>📄 Sauda PDF</h2><div class="g" style="margin-top:10px"><button class="rem" style="background:#d9480f;border-color:#d9480f" onclick="spdf('${id}','seller',0)">⬇ Seller PDF</button><button class="rem" style="background:#25d366;border-color:#25d366" onclick="spdf('${id}','seller',1)">📤 Seller PDF Share</button><button class="rem" style="background:#d9480f;border-color:#d9480f" onclick="spdf('${id}','buyer',0)">⬇ Buyer PDF</button><button class="rem" style="background:#25d366;border-color:#25d366" onclick="spdf('${id}','buyer',1)">📤 Buyer PDF Share</button></div>`);
+      b.after(b1,b2);
+    }
+  });
+}
+new MutationObserver(addQuickBtns).observe(document.body,{childList:true,subtree:true});
+setTimeout(addQuickBtns,500);
+</script>
+</body></html>
+

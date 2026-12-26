@@ -681,6 +681,60 @@ function addQuickBtns(){
 }
 new MutationObserver(addQuickBtns).observe(document.body,{childList:true,subtree:true});
 setTimeout(addQuickBtns,500);
+<script>
+async function shi(id,side){
+  const s=S.saudas.find(x=>x.id===id);if(!s)return;
+  const cap=msg(s,1,side,1);
+  try{
+    const img=new Image();img.src=BANNER;
+    await new Promise((r,j)=>{img.onload=r;img.onerror=j;});
+    const sz=Math.max(img.width,img.height,1080),pd=Math.round(sz*0.05);
+    const cv=document.createElement("canvas");cv.width=sz;cv.height=sz;
+    const cx=cv.getContext("2d");cx.fillStyle="#ffffff";cx.fillRect(0,0,sz,sz);
+    const sc=Math.min((sz-pd*2)/img.width,(sz-pd*2)/img.height);
+    const w=img.width*sc,h=img.height*sc;
+    cx.drawImage(img,(sz-w)/2,(sz-h)/2,w,h);
+    const bl=await new Promise(r=>cv.toBlob(r,"image/jpeg",0.92));
+    const f=new File([bl],"sauda.jpg",{type:"image/jpeg"});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:cap});return;}
+  }catch(e){}
+  try{await navigator.clipboard.writeText(cap);}catch(e){}
+  window.open("https://wa.me/?text="+encodeURIComponent(cap),"_blank");
+}
+const PDF_ICO='<svg viewBox="0 0 24 24" width="22" height="22"><path fill="#ff4d5a" d="M2 9a2 2 0 0 1 2-2h4.5l1.8 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9z"/><path fill="#ffffff" d="M13 8h5l2 2v8h-7V8z"/><path fill="#ffffff" d="M9 2l7.5 2.2-4.8 3-1.2-2.6L9 2z"/><text x="3.5" y="18.5" fill="#ffffff" font-size="5.5" font-weight="bold" font-family="sans-serif">PDF</text></svg>';
+function addQuickBtns(){
+  if(!window.S||!S.saudas)return;
+  document.querySelectorAll("button").forEach(b=>{
+    if(b.dataset.qb)return;
+    const oc=b.getAttribute("onclick")||"";
+    const m=oc.match(/'([^']+)'/);
+    if(!m)return;
+    const id=m[1];
+    if(!S.saudas.some(x=>x.id===id))return;
+    const txt=(b.textContent||"").trim();
+    if(/del|delivery|edit|pdf|rem|🗑|🚚/i.test(oc+" "+txt))return;
+    if(txt.length>3&&!/send/i.test(txt))return;
+    b.dataset.qb="1";
+    const cs=getComputedStyle(b);
+    const wrap=document.createElement("div");
+    wrap.style.cssText="display:flex;gap:8px;align-items:center;justify-content:flex-end;";
+    const mkBtn=(bg,bd,html,fn)=>{
+      const nb=document.createElement("button");
+      nb.className=b.className;
+      nb.style.cssText=`background:${bg};border-color:${bd};color:#fff;width:${cs.width};height:${cs.height};border-radius:${cs.borderRadius};display:inline-flex;align-items:center;justify-content:center;padding:0;`;
+      nb.innerHTML=html;
+      nb.onclick=e=>{e.stopPropagation();fn();};
+      return nb;
+    };
+    const b1=mkBtn("#f97316","#f97316",b.innerHTML,()=>shi(id,"both"));
+    const b2=mkBtn("#38bdf8","#0ea5e9",PDF_ICO,()=>open_(`<h2>📄 Sauda PDF</h2><div class="g" style="margin-top:10px"><button class="rem" style="background:#d9480f;border-color:#d9480f" onclick="spdf('${id}','seller',0)">⬇ Seller PDF</button><button class="rem" style="background:#25d366;border-color:#25d366" onclick="spdf('${id}','seller',1)">📤 Seller PDF Share</button><button class="rem" style="background:#d9480f;border-color:#d9480f" onclick="spdf('${id}','buyer',0)">⬇ Buyer PDF</button><button class="rem" style="background:#25d366;border-color:#25d366" onclick="spdf('${id}','buyer',1)">📤 Buyer PDF Share</button></div>`));
+    b.parentNode.insertBefore(wrap,b);
+    wrap.append(b,b1,b2);
+  });
+}
+new MutationObserver(addQuickBtns).observe(document.body,{childList:true,subtree:true});
+setTimeout(addQuickBtns,500);
 </script>
 </body></html>
+
 

@@ -790,3 +790,42 @@ new MutationObserver(addQuickBtns).observe(document.body,{childList:true,subtree
 setTimeout(addQuickBtns,600);
 </script>
   
+
+  <script>
+(function(){
+  async function newExcelBackup(){
+    try{
+      if(typeof XLSX==="undefined"){
+        if(typeof toast==="function")toast("Excel library load nahi hui");
+        return;
+      }
+      const db=(typeof S==="object"&&S)?S:(typeof localDB==="function"?await localDB():{});
+      const wb=XLSX.utils.book_new();
+      const add=(name,rows)=>{
+        const ws=XLSX.utils.json_to_sheet((rows&&rows.length)?rows:[{Info:"No data"}]);
+        XLSX.utils.book_append_sheet(wb,ws,name);
+      };
+      add("Saudas",db.saudas||[]);
+      add("Bills",db.bills||[]);
+      add("Parties",db.parties||[]);
+      add("Items",db.items||[]);
+      const dt=new Date().toISOString().slice(0,10);
+      const firmName=(typeof bkn==="function"&&bkn())||"SaudaBook";
+      XLSX.writeFile(wb,firmName+"-Backup-"+dt+".xlsx");
+      if(typeof toast==="function")toast("Excel Backup download ho gaya");
+    }catch(e){
+      alert("Backup error: "+(e&&e.message?e.message:e));
+    }
+  }
+  window.xl0=newExcelBackup;
+  window.xl=newExcelBackup;
+  document.addEventListener("DOMContentLoaded",()=>{
+    document.querySelectorAll("button").forEach(btn=>{
+      if(/excel backup/i.test(btn.textContent||"")){
+        btn.onclick=(ev)=>{ev.preventDefault();ev.stopPropagation();newExcelBackup();};
+      }
+    });
+  });
+})();
+</script>
+ 

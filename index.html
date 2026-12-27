@@ -138,7 +138,7 @@ return `<div class="c sc" onclick="sf('${s.id}')"><div class="sc1"><span class="
 ${pbl(s)}<div class="sc2">${ru} RATE: <b>${inr(s.rate)}</b>${s.note?` <span>· ${esc(s.note)}</span>`:""}</div>
 <div class="sbb"><div class="sbx sl"><small>SELLER</small><b>${esc(pn(s.seller))}</b><span class="mu">COMM. RATE: ${s.bs||0}</span></div><div class="sbx bl"><small>BUYER</small><b>${esc(pn(s.buyer))}</b><span class="mu">COMM. RATE: ${s.bb||0}</span></div></div>
 <div class="sc3">⚖ QUANTITY: <b>${esc(s.qty)}</b> ${s.unit}</div><div class="mu">Delivery hui: ${Math.round(d*100)/100} Qtl</div>
-<div class="sc4" style="gap:8px;align-items:flex-end"><div style="min-width:0"><div class="dt">📅 ${fd(s.date)}</div><div class="mu"># ID: ${s.no}</div></div><div class="sauda-acts"><button class="sendb" onclick="event.stopPropagation();mg('${s.id}')"><svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg></button><button class="sendb sb-o" onclick="event.stopPropagation();shi('${s.id}','both')"><svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg></button><button class="sendb sb-p" onclick="event.stopPropagation();openPdfBox('${s.id}')">PDF</button><button class="ib r" onclick="event.stopPropagation();ds('${s.id}')">🗑</button></div></div>
+<div class="sc4"><div><div class="dt">📅 ${fd(s.date)}</div><div class="mu"># ID: ${s.no}</div></div><div><button class="sendb" onclick="event.stopPropagation();mg('${s.id}')"><svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg></button><button class="ib r" onclick="event.stopPropagation();ds('${s.id}')">🗑</button></div></div>
 <div class="mu" style="text-align:right;font-size:12px;font-style:italic;margin-top:2px">Tap to view or edit</div>
 <div class="gone"><button class="bo" onclick="event.stopPropagation();dl('${s.id}')">🚚 Delivery</button></div></div>`}).join(""):`<div class="mu" style="padding:30px;text-align:center">Koi sauda nahi. ＋ Naya Sauda dabayein.</div>`}
 function rS(){const r=S.saudas.filter(sq).sort((a,b)=>b.no-a.no);$("sl").innerHTML=sl(r);if($("ssum"))$("ssum").innerHTML=ssumH(r)}
@@ -184,9 +184,7 @@ const blk=(side,t)=>{const w=msg(s,1,side),m=msg(s,0,side),sm=msg(s,0,side,1);re
 const both=blk("both","Dono ki detail ek message me (Seller + Buyer)");
 const pdfb=`<div class="c" style="margin-bottom:10px"><div class="b">📄 Sauda PDF (Order Confirmation)</div><div class="g" style="margin-top:8px"><button class="rem" style="background:#d9480f;border-color:#d9480f" onclick="spdf('${id}','seller',0)">⬇ Seller PDF</button><button class="rem" style="background:#25d366;border-color:#25d366" onclick="spdf('${id}','seller',1)">📤 Seller PDF Share</button><button class="rem" style="background:#d9480f;border-color:#d9480f" onclick="spdf('${id}','buyer',0)">⬇ Buyer PDF</button><button class="rem" style="background:#25d366;border-color:#25d366" onclick="spdf('${id}','buyer',1)">📤 Buyer PDF Share</button></div><div class="mu" style="margin-top:6px">Seller PDF me seller ki, Buyer PDF me buyer ki brokerage aati hai.</div></div>`;
 open_(`<h2>Message — Sauda #${s.no}</h2>${blk("seller","Seller ko bhejne ke liye")}${blk("buyer","Buyer ko bhejne ke liye")}${both}${pdfb}<button onclick="close_()">Band</button>`)}
-async function shi(id,side){const s=S.saudas.find(x=>x.id===id);if(!s)return;const cap=msg(s,1,side,1);try{const img=new Image();img.src=BANNER;await new Promise((r,j)=>{img.onload=r;img.onerror=j;});const sz=Math.max(img.width,img.height,1080),pd=Math.round(sz*0.05),cv=document.createElement("canvas");cv.width=sz;cv.height=sz;const cx=cv.getContext("2d");cx.fillStyle="#ffffff";cx.fillRect(0,0,sz,sz);const sc=Math.min((sz-pd*2)/img.width,(sz-pd*2)/img.height),w=img.width*sc,h=img.height*sc;cx.drawImage(img,(sz-w)/2,(sz-h)/2,w,h);const bl=await new Promise(r=>cv.toBlob(r,"image/jpeg",0.92)),f=new File([bl],"Nirav-Parikh.jpg",{type:"image/jpeg"});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:cap});return}}catch(e){if(e&&e.name==="AbortError")return}try{await navigator.clipboard.writeText(cap)}catch(e){}open_("<h2>Image + Message</h2><div class=\"c\"><b>Message copy ho gaya</b><div class=\"mu\" style=\"margin-top:6px\">WhatsApp me image attach karke paste karein.</div></div><img src=\""+BANNER+"\" style=\"width:100%;border-radius:12px;margin:8px 0\"><div class=\"g\"><button class=\"f\" onclick=\"cps('"+id+"','"+side+"',this)\">Message Copy</button><button onclick=\"close_()\">Band</button></div>")}
-function openPdfBox(id){open_("<h2>Sauda PDF</h2><div class=\"g\" style=\"margin-top:10px\"><button class=\"rem\" style=\"background:#d9480f;border-color:#d9480f\" onclick=\"spdf('"+id+"','seller',0)\">Seller PDF</button><button class=\"rem\" style=\"background:#25d366;border-color:#25d366\" onclick=\"spdf('"+id+"','seller',1)\">Seller PDF Share</button><button class=\"rem\" style=\"background:#d9480f;border-color:#d9480f\" onclick=\"spdf('"+id+"','buyer',0)\">Buyer PDF</button><button class=\"rem\" style=\"background:#25d366;border-color:#25d366\" onclick=\"spdf('"+id+"','buyer',1)\">Buyer PDF Share</button></div>")}
-
+async function shi(id,side){const s=S.saudas.find(x=>x.id===id),cap=msg(s,1,side,1);
 try{const bin=atob(BANNER.split(",")[1]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const f=new File([u],"Nirav-Parikh.jpg",{type:"image/jpeg"});
 if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:cap});return}}catch(e){if(e&&e.name==="AbortError")return}
 try{await navigator.clipboard.writeText(cap)}catch(e){}
@@ -788,11 +786,5 @@ function addQuickBtns(){
 new MutationObserver(addQuickBtns).observe(document.body,{childList:true,subtree:true});
 setTimeout(addQuickBtns,600);
 </script>
-  <style>
-.sauda-acts{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;flex-shrink:0}
-.sendb.sb-o{background:#f97316}
-.sendb.sb-p{background:#0ea5e9;color:#fff;font-size:10px;font-weight:700}
-</style>
 </body></html>
-
 

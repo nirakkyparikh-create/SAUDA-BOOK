@@ -791,7 +791,7 @@ setTimeout(addQuickBtns,600);
 </script>
   
 
-  <script>
+ <script>
 (function(){
   async function newExcelBackup(){
     try{
@@ -800,32 +800,81 @@ setTimeout(addQuickBtns,600);
         return;
       }
       const db=(typeof S==="object"&&S)?S:(typeof localDB==="function"?await localDB():{});
+      const parties=Array.isArray(db.parties)?db.parties:[];
+      const pMap={};
+      parties.forEach(p=>{ if(p&&p.id!=null) pMap[String(p.id)]=p.name||String(p.id); });
+      const pName=id=>id==null||id===""?"":(pMap[String(id)]||String(id));
+
+      const saudas=(Array.isArray(db.saudas)?db.saudas:[]).map(s=>({
+        Sauda_No: s.no ?? "",
+        Date: s.date ?? "",
+        Item: s.item ?? "",
+        Buyer: pName(s.buyer),
+        Seller: pName(s.seller),
+        Qty: s.qty ?? "",
+        Unit: s.unit ?? "",
+        Rate: s.rate ?? "",
+        Rate_Unit: s.runit ?? "",
+        Payment: s.payment ?? "",
+        Bardana: s.bardana ?? "",
+        Delivery: s.delivery ?? "",
+        Rate_Note: s.rnote ?? "",
+        Remarks: s.remarks ?? "",
+        Note: s.note ?? "",
+        Buyer_ID: s.buyer ?? "",
+        Seller_ID: s.seller ?? ""
+      }));
+
+      const bills=(Array.isArray(db.bills)?db.bills:[]).map(b=>({
+        Bill_No: b.no ?? "",
+        Date: b.date ?? "",
+        Party: pName(b.party),
+        From: b.from ?? "",
+        To: b.to ?? "",
+        Amount: b.ta ?? "",
+        Status: b.status ?? "",
+        Party_ID: b.party ?? ""
+      }));
+
+      const partiesClean=parties.map(p=>({
+        Name: p.name ?? "",
+        Phone: p.phone ? String(p.phone) : "",
+        Gaon: p.gaon ?? "",
+        Address: p.addr ?? "",
+        State: p.state ?? "",
+        GST: p.gst ?? "",
+        ID: p.id ?? ""
+      }));
+
       const wb=XLSX.utils.book_new();
       const add=(name,rows)=>{
         const ws=XLSX.utils.json_to_sheet((rows&&rows.length)?rows:[{Info:"No data"}]);
         XLSX.utils.book_append_sheet(wb,ws,name);
       };
-      add("Saudas",db.saudas||[]);
-      add("Bills",db.bills||[]);
-      add("Parties",db.parties||[]);
+      add("Saudas",saudas);
+      add("Bills",bills);
+      add("Parties",partiesClean);
       add("Items",db.items||[]);
+
       const dt=new Date().toISOString().slice(0,10);
       const firmName=(typeof bkn==="function"&&bkn())||"SaudaBook";
       XLSX.writeFile(wb,firmName+"-Backup-"+dt+".xlsx");
-      if(typeof toast==="function")toast("Excel Backup download ho gaya");
+      if(typeof toast==="function")toast("Excel Backup (Naam ke saath) download ho gaya");
     }catch(e){
       alert("Backup error: "+(e&&e.message?e.message:e));
     }
   }
   window.xl0=newExcelBackup;
   window.xl=newExcelBackup;
-  document.addEventListener("DOMContentLoaded",()=>{
+  const wire=()=>{
     document.querySelectorAll("button").forEach(btn=>{
       if(/excel backup/i.test(btn.textContent||"")){
         btn.onclick=(ev)=>{ev.preventDefault();ev.stopPropagation();newExcelBackup();};
       }
     });
-  });
+  };
+  document.addEventListener("DOMContentLoaded",wire);
+  setTimeout(wire,800);
 })();
 </script>
  

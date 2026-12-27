@@ -926,18 +926,33 @@ const idAttr=card?.dataset?.id||card?.dataset?.saudaId||"";
   function openModalAndRun(cardBtn, mode){
     cardBtn.click();
     setTimeout(()=>{
-      const all=[...document.querySelectorAll("button,div,h3,h4,p,span")];
+      const btns=[...document.querySelectorAll("button")];
       if(mode==="both"){
-        const hdr=all.find(el=>/dono ki detail ek message me/i.test(el.textContent||""));
-        const box=hdr&&(hdr.closest(".card,.modal,.box,section,div")||hdr.parentElement);
-        const btn=box&&[...box.querySelectorAll("button")].find(b=>/image\s*\+\s*message/i.test(b.textContent||""));
-        if(btn){btn.scrollIntoView({block:"center"});btn.click();return;}
+        const headings=[...document.querySelectorAll("h1,h2,h3,h4,div,p,strong")];
+        const hdr=headings.find(el=>{
+          const t=(el.textContent||"").trim();
+          return /dono ki detail ek message me/i.test(t) && t.length<120;
+        });
+        let box=hdr;
+        for(let i=0;i<6 && box;i++){
+          const matches=[...box.querySelectorAll("button")].filter(b=>/image\s*\+\s*message/i.test(b.textContent||""));
+          if(matches.length===1){
+            matches[0].scrollIntoView({block:"center"});
+            matches[0].click();
+            return;
+          }
+          box=box.parentElement;
+        }
+        const allImgBtns=btns.filter(b=>/image\s*\+\s*message/i.test(b.textContent||""));
+        const last=allImgBtns[allImgBtns.length-1];
+        if(last){last.scrollIntoView({block:"center"});last.click();}
+        return;
       }
       if(mode==="pdf"){
-        const pdfBtn=all.find(el=>el.tagName==="BUTTON"&&/seller pdf share/i.test(el.textContent||""));
-        if(pdfBtn){pdfBtn.scrollIntoView({block:"center"});pdfBtn.click();return;}
+        const pdfBtn=btns.find(b=>/seller pdf share/i.test(b.textContent||""));
+        if(pdfBtn){pdfBtn.scrollIntoView({block:"center"});pdfBtn.click();}
       }
-    },350);
+    },450);
   }
   function inject(){
     document.querySelectorAll("button").forEach(btn=>{
@@ -960,7 +975,7 @@ const idAttr=card?.dataset?.id||card?.dataset?.saudaId||"";
         return nb;
       };
 
-      const blueBtn=mk("#2563eb","B+S","Seller + Buyer message",( )=>openModalAndRun(btn,"both"));
+      const blueBtn=mk("#2563eb","B+S","Seller + Buyer message",()=>openModalAndRun(btn,"both"));
       const pdfSvg=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg>`;
       const pdfBtn=mk("#0284c7",pdfSvg,"PDF share",()=>openModalAndRun(btn,"pdf"));
 

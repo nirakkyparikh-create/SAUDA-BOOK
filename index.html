@@ -762,43 +762,7 @@ function addQuickBtns(){
     if(b.dataset.qb)return;
     const card=b.closest("[data-id],[data-sauda-id],.card,.sauda-card,.bg-white")||b.parentElement?.parentElement;
 const idAttr=card?.dataset?.id||card?.dataset?.saudaId||"";
-<script>
-(function(){
-  function getPartyName(id){
-    if(id==null||id==="")return "";
-    const db=(typeof S==="object"&&S)?S:{};
-    const p=(Array.isArray(db.parties)?db.parties:[]).find(x=>String(x.id)===String(id));
-    return p?(p.name||String(id)):String(id);
-  }
-  function buildBothMsg(sauda){
-    const s=sauda||{};
-    const buyer=getPartyName(s.buyer);
-    const seller=getPartyName(s.seller);
-    return [
-      "*Sauda #" + (s.no||"") + "*",
-      "Date: " + (s.date||""),
-      "Item: " + (s.item||""),
-      "Buyer: " + buyer,
-      "Seller: " + seller,
-      "Qty: " + (s.qty||"") + " " + (s.unit||""),
-      "Rate: " + (s.rate||"") + " / " + (s.runit||""),
-      s.payment ? "Payment: " + s.payment : "",
-      s.bardana ? "Bardana: " + s.bardana : "",
-      s.delivery ? "Delivery: " + s.delivery : "",
-      s.rnote ? "Note: " + s.rnote : ""
-    ].filter(Boolean).join("\n");
-  }
-  function findSaudaFromBtn(btn){
-    const db=(typeof S==="object"&&S)?S:{};
-    const list=Array.isArray(db.saudas)?db.saudas:[];
-    const row=btn.closest("[data-id],[data-sauda-id],tr,li,.card,.item");
-    const id=row&&(row.dataset.id||row.dataset.saudaId||row.getAttribute("data-id"));
-    if(id)return list.find(x=>String(x.id)===String(id)||String(x.no)===String(id));
-    const txt=(row?row.textContent:btn.parentElement?btn.parentElement.textContent:"")||"";
-    const m=txt.match(/#?\s*(\d{1,5})\b/);
-    if(m)return list.find(x=>String(x.no)===m[1]);
-    return null;
-  }
+
   function addQuickBtns(){
     const btns=document.querySelectorAll("button,a");
     btns.forEach(b=>{

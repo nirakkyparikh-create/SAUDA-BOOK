@@ -764,7 +764,7 @@ function addQuickBtns(){
     if(!s)return;
     const txt=(b.textContent||"").trim();
     if(/del|dlv|delivery|edit|pdf|rem|🗑|🚚/i.test(oc+" "+txt))return;
-    if(txt.length>5&&!/send/i.test(txt))return;
+    //if(txt.length>5&&!/send/i.test(txt))return;
     b.dataset.qb="1";
     const cs=getComputedStyle(b);
     const wrap=document.createElement("div");

@@ -777,7 +777,7 @@ function addQuickBtns(){
       nb.onclick=e=>{e.stopPropagation();fn();};
       return nb;
     };
-    const b1=mkBtn("#f97316","#f97316",b.innerHTML,()=>shi(s.id,"both"));
+    const b1=mkBtn("#2563eb","#1d4ed8","Both",()=>typeof mg==="function"?mg(s.id):shi(s.id,"both"));
     const b2=mkBtn("#38bdf8","#0ea5e9",PDF_ICO,()=>open_(`<h2>📄 Sauda PDF</h2><div class="g" style="margin-top:10px"><button class="rem" style="background:#d9480f;border-color:#d9480f" onclick="spdf('${s.id}','seller',0)">⬇ Seller PDF</button><button class="rem" style="background:#25d366;border-color:#25d366" onclick="spdf('${s.id}','seller',1)">📤 Seller PDF Share</button><button class="rem" style="background:#d9480f;border-color:#d9480f" onclick="spdf('${s.id}','buyer',0)">⬇ Buyer PDF</button><button class="rem" style="background:#25d366;border-color:#25d366" onclick="spdf('${s.id}','buyer',1)">📤 Buyer PDF Share</button></div>`));
     b.parentNode.insertBefore(wrap,b);
     wrap.append(b,b1,b2);

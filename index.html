@@ -805,46 +805,55 @@ setTimeout(addQuickBtns,600);
       parties.forEach(p=>{ if(p&&p.id!=null) pMap[String(p.id)]=p.name||String(p.id); });
       const pName=id=>id==null||id===""?"":(pMap[String(id)]||String(id));
 
-      const saudas=(Array.isArray(db.saudas)?db.saudas:[]).map(s=>({
-        Sauda_No: s.no ?? "",
-        Date: s.date ?? "",
-        Item: s.item ?? "",
-        Buyer: pName(s.buyer),
-        Seller: pName(s.seller),
-        Qty: s.qty ?? "",
-        Unit: s.unit ?? "",
-        Rate: s.rate ?? "",
-        Rate_Unit: s.runit ?? "",
-        Payment: s.payment ?? "",
-        Bardana: s.bardana ?? "",
-        Delivery: s.delivery ?? "",
-        Rate_Note: s.rnote ?? "",
-        Remarks: s.remarks ?? "",
-        Note: s.note ?? "",
-        Buyer_ID: s.buyer ?? "",
-        Seller_ID: s.seller ?? ""
-      }));
+      const saudas=(Array.isArray(db.saudas)?db.saudas:[])
+        .slice()
+        .sort((a,b)=>(Number(a.no)||0)-(Number(b.no)||0) || String(a.date||"").localeCompare(String(b.date||"")))
+        .map(s=>({
+          Sauda_No: s.no ?? "",
+          Date: s.date ?? "",
+          Item: s.item ?? "",
+          Buyer: pName(s.buyer),
+          Seller: pName(s.seller),
+          Qty: s.qty ?? "",
+          Unit: s.unit ?? "",
+          Rate: s.rate ?? "",
+          Rate_Unit: s.runit ?? "",
+          Payment: s.payment ?? "",
+          Bardana: s.bardana ?? "",
+          Delivery: s.delivery ?? "",
+          Rate_Note: s.rnote ?? "",
+          Remarks: s.remarks ?? "",
+          Note: s.note ?? "",
+          Buyer_ID: s.buyer ?? "",
+          Seller_ID: s.seller ?? ""
+        }));
 
-      const bills=(Array.isArray(db.bills)?db.bills:[]).map(b=>({
-        Bill_No: b.no ?? "",
-        Date: b.date ?? "",
-        Party: pName(b.party),
-        From: b.from ?? "",
-        To: b.to ?? "",
-        Amount: b.ta ?? "",
-        Status: b.status ?? "",
-        Party_ID: b.party ?? ""
-      }));
+      const bills=(Array.isArray(db.bills)?db.bills:[])
+        .slice()
+        .sort((a,b)=>(Number(a.no)||0)-(Number(b.no)||0))
+        .map(b=>({
+          Bill_No: b.no ?? "",
+          Date: b.date ?? "",
+          Party: pName(b.party),
+          From: b.from ?? "",
+          To: b.to ?? "",
+          Amount: b.ta ?? "",
+          Status: b.status ?? "",
+          Party_ID: b.party ?? ""
+        }));
 
-      const partiesClean=parties.map(p=>({
-        Name: p.name ?? "",
-        Phone: p.phone ? String(p.phone) : "",
-        Gaon: p.gaon ?? "",
-        Address: p.addr ?? "",
-        State: p.state ?? "",
-        GST: p.gst ?? "",
-        ID: p.id ?? ""
-      }));
+      const partiesClean=parties
+        .slice()
+        .sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")))
+        .map(p=>({
+          Name: p.name ?? "",
+          Phone: p.phone ? String(p.phone) : "",
+          Gaon: p.gaon ?? "",
+          Address: p.addr ?? "",
+          State: p.state ?? "",
+          GST: p.gst ?? "",
+          ID: p.id ?? ""
+        }));
 
       const wb=XLSX.utils.book_new();
       const add=(name,rows)=>{
@@ -859,7 +868,7 @@ setTimeout(addQuickBtns,600);
       const dt=new Date().toISOString().slice(0,10);
       const firmName=(typeof bkn==="function"&&bkn())||"SaudaBook";
       XLSX.writeFile(wb,firmName+"-Backup-"+dt+".xlsx");
-      if(typeof toast==="function")toast("Excel Backup (Naam ke saath) download ho gaya");
+      if(typeof toast==="function")toast("Excel Backup (1 se 491) download ho gaya");
     }catch(e){
       alert("Backup error: "+(e&&e.message?e.message:e));
     }
@@ -877,4 +886,3 @@ setTimeout(addQuickBtns,600);
   setTimeout(wire,800);
 })();
 </script>
- 

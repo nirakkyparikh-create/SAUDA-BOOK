@@ -1261,3 +1261,92 @@ const idAttr=card?.dataset?.id||card?.dataset?.saudaId||"";
   setTimeout(run, 400);
 })();
 </script>
+<script>
+(function(){
+  const FIRM_NAME = "M/s. Nirav Parikh";
+  const clean = t => String(t || "").replace(/\s+/g, " ").trim();
+
+  async function shareDC(text){
+    if(navigator.share){
+      try{ await navigator.share({ title: "Despatch Confirmation", text }); return; }
+      catch(e){ if(e && e.name === "AbortError") return; }
+    }
+    try{ if(navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(text); }catch(_){}
+    window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
+  }
+
+  function buildDC(cardTxt){
+    const pageTxt = document.body.innerText || "";
+    const saudaNo = clean((pageTxt.match(/#\s*(\d+)\s*Dispatch History/i) || [])[1] || "");
+    const date    = clean((cardTxt.match(/(\d{2}\/\d{2}\/\d{4})/) || [])[1] || "");
+    const qty     = clean((cardTxt.match(/QUANTITY\s*([\d.,]+\s*QTL)/i) || [])[1] || "").replace(/\s*QTL/i, "");
+    const vehicle = clean((cardTxt.match(/VEHICLE\s*#\s*([^\s\n]+)/i) || [])[1] || "-");
+    const billNo  = clean((cardTxt.match(/Bill No:\s*([^\s·•\n]+)/i) || [])[1] || "-");
+
+    const sellerM = pageTxt.match(/Dispatch History\s+([^\n]+(?:\n[^\n]+)?)\s*→/i);
+    const buyerM  = pageTxt.match(/→\s*([^\n]+(?:\n[^\n]+)?)\s*ITEM/i);
+    const itemM   = pageTxt.match(/ITEM\s*([^\n]+)/i);
+    const rateM   = pageTxt.match(/₹\s*([\d,]+)/);
+    const sDateM  = pageTxt.match(/(\d{2}\/\d{2}\/\d{4})/);
+
+    const factory   = clean(sellerM ? sellerM[1] : "");
+    const buyer     = clean(buyerM ? buyerM[1] : "");
+    const item      = clean(itemM ? itemM[1] : "Maal");
+    const rate      = clean(rateM ? rateM[1] : "");
+    const saudaDate = clean(sDateM ? sDateM[1] : date);
+
+    return [
+      "***Despatch Confirmation***",
+      "",
+      `Namaste *${buyer}* ji,`,
+      "Aaj roj",
+      "",
+      `• Delivery Date: *${date}*`,
+      `• Factory / Seller Name: *${factory}*`,
+      "se aapke",
+      `• Sauda No. *${saudaNo}*`,
+      `• Sauda Date: *${saudaDate}*`,
+      `• Item: *${item}*`,
+      `• Rate: *₹${rate}/Qtl*`,
+      "ka maal",
+      `• Truck No. *${vehicle}*`,
+      "",
+      "Mein Bharwa kar Delivery kar diya gaya hai.",
+      "",
+      `• Loaded Qty: *${qty} Qtl*`,
+      `• Dispatch Bill No.: *${billNo}*`,
+      `• Seller Party: *${factory}*`,
+      "",
+      "Dhanyawad,",
+      `*${FIRM_NAME}*`,
+      "",
+      `📌 Kripya gaadi receive karke *"OK / Received"* ka reply bhej dein.`
+    ].join("\n");
+  }
+
+  function addTruckButtons(){
+    const shareBtns = Array.from(document.querySelectorAll("button")).filter(b => /Share/i.test(b.textContent));
+    shareBtns.forEach(btn => {
+      const row = btn.parentElement;
+      if(!row || row.querySelector(".wa-dc-only-btn")) return;
+      const card = row.closest("div[class*='rounded'], div[class*='card']") || row.parentElement?.parentElement;
+      const txt = (card && card.innerText) || "";
+      if(!/QUANTITY|VEHICLE\s*#|Bill No:/i.test(txt)) return;
+
+      const dcBtn = document.createElement("button");
+      dcBtn.type = "button";
+      dcBtn.className = "wa-dc-only-btn";
+      dcBtn.title = "Despatch Confirmation";
+      dcBtn.textContent = "🚚";
+      dcBtn.style.cssText = "margin-left:6px;padding:10px 12px;border:none;border-radius:10px;background:#0f766e;color:#fff;font-size:15px;font-weight:700;cursor:pointer;";
+      dcBtn.onclick = () => shareDC(buildDC(txt));
+      row.appendChild(dcBtn);
+    });
+  }
+
+  let t = null;
+  const run = () => { clearTimeout(t); t = setTimeout(addTruckButtons, 150); };
+  new MutationObserver(run).observe(document.body || document.documentElement, { childList: true, subtree: true });
+  setTimeout(run, 400);
+})();
+</script>

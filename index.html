@@ -787,7 +787,8 @@ new MutationObserver(addQuickBtns).observe(document.body,{childList:true,subtree
 setTimeout(addQuickBtns,600);
 </script>
   <script>
-window.SAUDA_BANNER = "1798363051119.png";
+document.querySelectorAll('img[src^="data:image"]').forEach(i => i.src = "1798363051119.png");
+    
   </script>
   
 </body></html>

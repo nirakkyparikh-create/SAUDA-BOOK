@@ -759,9 +759,11 @@ function addQuickBtns(){
   if(typeof S==="undefined"||!S.saudas)return;
   document.querySelectorAll("button").forEach(b=>{
     if(b.dataset.qb)return;
-    const oc=b.getAttribute("onclick")||"";
-    const s=S.saudas.find(x=>oc.includes(x.id));
-    if(!s)return;
+    const card=b.closest("[data-id],[data-sauda-id],.card,.sauda-card,.bg-white")||b.parentElement?.parentElement;
+const idAttr=card?.dataset?.id||card?.dataset?.saudaId||"";
+const s=S.saudas.find(x=>String(x.id)===String(idAttr))||S.saudas[0];
+if(!s)return;
+    
     const txt=(b.textContent||"").trim();
     if(/del|dlv|delivery|edit|pdf|rem|🗑|🚚/i.test(oc+" "+txt))return;
     //if(txt.length>5&&!/send/i.test(txt))return;

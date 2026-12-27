@@ -1261,8 +1261,7 @@ const idAttr=card?.dataset?.id||card?.dataset?.saudaId||"";
   setTimeout(run, 400);
 })();
 </script>
-</script>  
-  function buildDC(cardTxt){
+ function buildDC(cardTxt){
     const pageTxt = document.body.innerText || "";
     const saudaNo = clean((pageTxt.match(/#\s*(\d+)\s*Dispatch History/i) || [])[1] || "");
     const date    = clean((cardTxt.match(/(\d{2}\/\d{2}\/\d{4})/) || [])[1] || "");

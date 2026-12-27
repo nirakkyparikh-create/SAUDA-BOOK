@@ -1038,7 +1038,6 @@ const idAttr=card?.dataset?.id||card?.dataset?.saudaId||"";
 (function(){
   const OWNER_WA = "9881964888";
   const FIRM_NAME = "M/s. Nirav Parikh";
-
   const clean = t => String(t || "").replace(/\s+/g, " ").trim();
 
   function parseDMY(s){
@@ -1054,35 +1053,101 @@ const idAttr=card?.dataset?.id||card?.dataset?.saudaId||"";
     return Math.max(0, Math.floor((today - dt) / 86400000) - 1);
   }
 
-  function openWA(text){
+  async function shareText(text, title = "Share"){
+    if(navigator.share){
+      try{
+        await navigator.share({ title, text });
+        return;
+      }catch(err){
+        if(err && err.name === "AbortError") return;
+      }
+    }
+    try{
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        await navigator.clipboard.writeText(text);
+      }
+    }catch(_){}
     window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
   }
 
-  function parseDispatchModalText(raw){
-    const get = re => (raw.match(re) || [])[1] || "";
-    const saudaNo = clean(get(/Sauda\s*No:\s*([^\n]+)/i));
-    const billNo  = clean(get(/Bill\s*No:\s*([^\n]+)/i)) || "-";
-    const date    = clean(get(/Date:\s*([^\n]+)/i));
-    const routeM  = raw.match(/([^\n]+?)\s*→\s*([^\n]+)/);
-    const factory = clean(routeM ? routeM[1] : "");
-    const buyer   = clean(routeM ? routeM[2] : "");
-    const item    = clean(get(/Item:\s*([^\n]+)/i)) || "Maal";
-    const qty     = clean(get(/Quantity:\s*([^\n]+)/i)).replace(/\s*Qtl.*/i, "");
-    const vehicle = clean(get(/Vehicle:\s*([^\n]+)/i));
+  function buildDRMessage(buyer, id, date, rate, qty, seller){
+    const days = daysNext(date);
+    return [
+      `Namaste *${buyer}* ji,`,
+      "",
+      `• Sauda No. *${id}*`,
+      `• Date: *${date}*`,
+      `• Rate: *₹${rate}/Qtl*`,
+      `• *${qty}* delivery abhi tak baki hai`,
+      `• saude ko *${days} din* ho chuke hain.`,
+      "",
+      `*Seller party (${seller})* ki taraf se bhi lagatar takeda aa raha hai.`,
+      `Aap se vinamra anurodh hai ki kripya aaj-kal mein, jaldi se jald delivery utha lein 🙏 taaki aage koi dikkat na aaye.`,
+      "",
+      "Dhanyawad,",
+      `*${FIRM_NAME}*`,
+      "",
+      `📌 Mujhe *Seller* ki taraf se baar-baar iske liye bolne par main aapko ye *"reminder message"* kar raha hoon, isliye anyatha ise kuch *"galat mat samjhiyega."*`
+    ].join("\n");
+  }
 
-    const headerTxt = document.body.innerText || "";
-    const rateM = headerTxt.match(/₹\s*([\d,]+)/);
-    const rate = rateM ? rateM[1] : "";
+  function buildPRMessage(saudaNo, billNo, amt, date, seller){
+    const days = daysNext(date);
+    return [
+      "Namaste ji,",
+      "",
+      `• Sauda No. *${saudaNo}* / Bill No. *${billNo}*`,
+      `• Baki Payment: *₹${amt}*`,
+      `• Delivery Date: *${date}* (*${days} din* dusre din se count)`,
+      "",
+      `*Seller party (${seller})* ka payment ke liye reminder aaya tha.`,
+      `Aap se vinanti hai ki kripya aaj-kal mein, jaldi se jald payment clear kara dein aur payment details / *UTR number* mere WhatsApp number *${OWNER_WA}* par send kar dein, taaki main *Seller party* ko wo details send kar sakoon.`,
+      "",
+      "Dhanyawad,",
+      `*${FIRM_NAME}*`,
+      "",
+      `📌 Mujhe *Seller* ki taraf se baar-baar iske liye bolne par main aapko ye *"reminder message"* kar raha hoon, isliye anyatha ise kuch *"galat mat samjhiyega."*`
+    ].join("\n");
+  }
+
+  function buildDCMessage(raw){
+    const get = re => (raw.match(re) || [])[1] || "";
+    const saudaNo   = clean(get(/Sauda\s*No:\s*([^\n]+)/i));
+    const billNo    = clean(get(/Bill\s*No:\s*([^\n]+)/i)) || "-";
+    const date      = clean(get(/Date:\s*([^\n]+)/i));
+    const routeM    = raw.match(/([^\n]+?)\s*(?:→|->)\s*([^\n]+)/);
+    const factory   = clean(routeM ? routeM[1] : "");
+    const buyer     = clean(routeM ? routeM[2] : "");
+    const item      = clean(get(/Item:\s*([^\n]+)/i)) || "Maal";
+    const qty       = clean(get(/Quantity:\s*([^\n]+)/i)).replace(/\s*Qtl.*/i, "");
+    const vehicle   = clean(get(/Vehicle:\s*([^\n]+)/i));
+    const pageTxt   = document.body.innerText || "";
+    const rateM     = pageTxt.match(/₹\s*([\d,]+)/);
+    const rate      = rateM ? rateM[1] : "";
+    const saudaDateM = pageTxt.match(/(\d{2}\/\d{2}\/\d{4})\s*[\s\S]*?#\s*\d+\s*Dispatch History/i) || pageTxt.match(/(\d{2}\/\d{2}\/\d{4})/);
+    const saudaDate = saudaDateM ? saudaDateM[1] : date;
 
     return [
-      "*Despatch Confirmation*",
+      "***Despatch Confirmation***",
       "",
       `Namaste *${buyer}* ji,`,
-      `Aaj roj (*${date}*) *${factory}* se aapke Sauda No. *${saudaNo}* (Item: *${item}*, Rate: *₹${rate}/Qtl*) ka maal Truck No. *${vehicle}* mein bharwa kar delivery kar diya gaya hai.`,
+      "Aaj roj",
       "",
-      `* Loaded Qty: *${qty} Qtl*`,
-      `* Dispatch Bill No.: *${billNo}*`,
-      `* Seller Party: *${factory}*`,
+      `• Delivery Date: *${date}*`,
+      `• Factory / Seller Name: *${factory}*`,
+      "se aapke",
+      `• Sauda No. *${saudaNo}*`,
+      `• Sauda Date: *${saudaDate}*`,
+      `• Item: *${item}*`,
+      `• Rate: *₹${rate}/Qtl*`,
+      "ka maal",
+      `• Truck No. *${vehicle}*`,
+      "",
+      "Mein Bharwa kar Delivery kar diya gaya hai.",
+      "",
+      `• Loaded Qty: *${qty} Qtl*`,
+      `• Dispatch Bill No.: *${billNo}*`,
+      `• Seller Party: *${factory}*`,
       "",
       "Dhanyawad,",
       `*${FIRM_NAME}*`,
@@ -1091,57 +1156,58 @@ const idAttr=card?.dataset?.id||card?.dataset?.saudaId||"";
     ].join("\n");
   }
 
-  function hookDispatchModal(){
-    const boxes = Array.from(document.querySelectorAll("div, textarea, pre")).filter(el => {
-      const txt = el.innerText || "";
-      return /Dispatch\s+D-/i.test(txt) && /Sauda\s*No:/i.test(txt) && txt.length < 600;
-    });
-    boxes.forEach(box => {
-      if(box.dataset.dcDone) return;
-      const formatted = parseDispatchModalText(box.innerText);
-      box.dataset.dcDone = "1";
-      box.dataset.dcText = formatted;
-      box.style.whiteSpace = "pre-line";
-      box.textContent = formatted;
+  function hookDispatchModalOnly(){
+    const copyBtn = Array.from(document.querySelectorAll("button")).find(b => /^Copy$/i.test(clean(b.textContent)));
+    if(!copyBtn) return;
+    const modal = copyBtn.closest("div[class*='fixed'], div[class*='modal'], div[class*='sheet'], div[style*='fixed']") || copyBtn.parentElement?.parentElement;
+    if(!modal || modal.dataset.dcReady) return;
 
-      const modalRoot = box.closest("div[style*='position'], div[class*='modal'], div[class*='sheet']") || box.parentElement;
-      if(modalRoot && !modalRoot.querySelector(".wa-direct-btn")){
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "wa-direct-btn";
-        btn.textContent = "WhatsApp";
-        btn.style.cssText = "width:100%;margin-top:8px;padding:12px;border:none;border-radius:10px;background:#16a34a;color:#fff;font-weight:700;font-size:15px;cursor:pointer;";
-        btn.onclick = () => openWA(box.dataset.dcText || formatted);
-        const copyBtn = Array.from(modalRoot.querySelectorAll("button")).find(b => /copy/i.test(b.textContent));
-        if(copyBtn && copyBtn.parentElement) copyBtn.parentElement.appendChild(btn);
-      }
+    const preview = Array.from(modal.querySelectorAll("div, pre, textarea")).find(el => {
+      const t = el.innerText || "";
+      return /Dispatch\s+D-/i.test(t) && /Sauda\s*No:/i.test(t) && el.children.length === 0;
     });
+    if(!preview) return;
+
+    const formatted = buildDCMessage(preview.innerText);
+    preview.style.whiteSpace = "pre-line";
+    preview.textContent = formatted;
+    modal.dataset.dcReady = "1";
+    modal.dataset.dcText = formatted;
+
+    if(!modal.querySelector(".wa-dc-btn")){
+      const shareBtn = document.createElement("button");
+      shareBtn.type = "button";
+      shareBtn.className = "wa-dc-btn";
+      shareBtn.textContent = "Share";
+      shareBtn.style.cssText = "width:100%;margin-top:8px;padding:11px;border:none;border-radius:10px;background:#16a34a;color:#fff;font-weight:700;cursor:pointer;";
+      shareBtn.onclick = () => shareText(modal.dataset.dcText || formatted, "Despatch Confirmation");
+      copyBtn.parentElement.appendChild(shareBtn);
+    }
   }
 
-  function hookCopyForFormattedText(){
-    if(!navigator.clipboard || navigator.clipboard._dcHooked) return;
-    const origWrite = navigator.clipboard.writeText.bind(navigator.clipboard);
+  function hookCopy(){
+    if(!navigator.clipboard || navigator.clipboard._dcSafe) return;
+    const orig = navigator.clipboard.writeText.bind(navigator.clipboard);
     navigator.clipboard.writeText = function(txt){
-      const active = document.querySelector("[data-dc-done='1']");
-      if(active && /Dispatch\s+D-/i.test(txt || "")) return origWrite(active.dataset.dcText);
-      return origWrite(txt);
+      const modal = document.querySelector("[data-dc-ready='1']");
+      if(modal && /Dispatch\s+D-/i.test(txt || "")) return orig(modal.dataset.dcText);
+      return orig(txt);
     };
-    navigator.clipboard._dcHooked = true;
+    navigator.clipboard._dcSafe = true;
   }
 
   function hookCards(){
-    // Sauda card -> DR button
-    document.querySelectorAll("div").forEach(card => {
-      if(card.dataset.drDone) return;
-      const txt = card.innerText || "";
-      if(!/#\s*ID:\s*\d+/i.test(txt) || !/SELLER/i.test(txt) || !/BUYER/i.test(txt)) return;
-      const delivBtn = Array.from(card.querySelectorAll("button")).find(b => /Delivery/i.test(b.textContent));
-      if(!delivBtn || !delivBtn.parentElement) return;
-      card.dataset.drDone = "1";
+    const delivBtns = Array.from(document.querySelectorAll("button")).filter(b => /Delivery/i.test(b.textContent));
+    delivBtns.forEach(btn => {
+      const wrap = btn.parentElement;
+      if(!wrap || wrap.querySelector(".wa-dr-btn")) return;
+      const card = wrap.closest("div[class*='rounded'], div[class*='card']") || wrap.parentElement;
+      const txt = (card && card.innerText) || "";
+      if(!/#\s*ID:\s*\d+/i.test(txt)) return;
 
-      const id = (txt.match(/#\s*ID:\s*(\d+)/i) || [])[1] || "";
-      const seller = clean((txt.match(/SELLER\s*([^\n]+(?:\n[^\n]+)?)/i) || [])[1] || "").replace(/COMM\..*/i, "");
-      const buyer  = clean((txt.match(/BUYER\s*([^\n]+(?:\n[^\n]+)?)/i) || [])[1] || "").replace(/COMM\..*/i, "");
+      const id     = (txt.match(/#\s*ID:\s*(\d+)/i) || [])[1] || "";
+      const seller = clean((txt.match(/SELLER\s*([^\n]+)/i) || [])[1] || "");
+      const buyer  = clean((txt.match(/BUYER\s*([^\n]+)/i) || [])[1] || "");
       const rate   = clean((txt.match(/₹\s*([\d,]+)/) || [])[1] || "");
       const qty    = clean((txt.match(/QUANTITY:\s*([^\n]+)/i) || [])[1] || "");
       const date   = clean((txt.match(/(\d{2}\/\d{2}\/\d{4})/) || [])[1] || "");
@@ -1149,58 +1215,49 @@ const idAttr=card?.dataset?.id||card?.dataset?.saudaId||"";
 
       const dr = document.createElement("button");
       dr.type = "button";
+      dr.className = "wa-dr-btn";
       dr.textContent = `DR (${days}d)`;
       dr.style.cssText = "margin-top:8px;width:100%;padding:9px;border:none;border-radius:10px;background:#d97706;color:#fff;font-weight:700;cursor:pointer;";
-      dr.onclick = () => openWA([
-        `Namaste *${buyer}* ji,`,
-        `Sauda No. *${id}* (Date: *${date}*, Rate: *₹${rate}/Qtl*) ki *${qty}* delivery abhi tak baki hai — saude ko *${days} din* ho chuke hain.`,
-        `*Seller party (${seller})* ki taraf se bhi lagatar takeda aa raha hai.`,
-        `Aap se vinamra anurodh hai ki kripya aaj-kal mein, jaldi se jald delivery utha lein 🙏 taaki aage koi dikkat na aaye.`,
-        "Dhanyawad,",
-        `*${FIRM_NAME}*`,
-        "",
-        `📌 Mujhe *Seller* ki taraf se baar-baar iske liye bolne par main aapko ye *"reminder message"* kar raha hoon, isliye anyatha ise kuch *"galat mat samjhiyega."*`
-      ].join("\n"));
-      delivBtn.parentElement.appendChild(dr);
+      dr.onclick = () => shareText(buildDRMessage(buyer, id, date, rate, qty, seller), "Delivery Reminder");
+      wrap.appendChild(dr);
     });
 
-    // Dispatch card -> PR button jab Payment baki ho
-    document.querySelectorAll("div").forEach(card => {
-      if(card.dataset.prDone) return;
-      const txt = card.innerText || "";
+    const shareBtns = Array.from(document.querySelectorAll("button")).filter(b => /Share/i.test(b.textContent));
+    shareBtns.forEach(btn => {
+      const row = btn.parentElement;
+      if(!row || row.querySelector(".wa-pr-btn")) return;
+      const card = row.closest("div[class*='rounded'], div[class*='card']") || row.parentElement?.parentElement;
+      const txt = (card && card.innerText) || "";
       if(!/Payment baki/i.test(txt)) return;
-      const shareBtn = Array.from(card.querySelectorAll("button")).find(b => /^Share$/i.test(clean(b.textContent)));
-      if(!shareBtn || !shareBtn.parentElement) return;
-      card.dataset.prDone = "1";
 
-      const amt = clean((txt.match(/Payment baki\s*[·•]\s*₹?([\d,.]+)/i) || [])[1] || "");
-      const billNo = clean((txt.match(/Bill No:\s*([^\s·•]+)/i) || [])[1] || "-");
-      const date = clean((txt.match(/(\d{2}\/\d{2}\/\d{4})/) || [])[1] || "");
-      const days = daysNext(date);
-      const headerTxt = document.body.innerText || "";
-      const saudaNo = clean((headerTxt.match(/#\s*(\d+)\s*Dispatch History/i) || [])[1] || "");
-      const seller = clean((headerTxt.match(/Dispatch History\s+([^\n]+)/i) || [])[1] || "Seller");
+      const amt     = clean((txt.match(/Payment baki\s*[·•]\s*₹?([\d,.]+)/i) || [])[1] || "");
+      const billNo  = clean((txt.match(/Bill No:\s*([^\s·•]+)/i) || [])[1] || "-");
+      const date    = clean((txt.match(/(\d{2}\/\d{2}\/\d{4})/) || [])[1] || "");
+      const pageTxt = document.body.innerText || "";
+      const saudaNo = clean((pageTxt.match(/#\s*(\d+)\s*Dispatch History/i) || [])[1] || "");
+      const seller  = clean((pageTxt.match(/Dispatch History\s+([^\n]+)/i) || [])[1] || "Seller");
 
       const pr = document.createElement("button");
       pr.type = "button";
+      pr.className = "wa-pr-btn";
       pr.textContent = "PR";
       pr.style.cssText = "margin-left:6px;padding:10px 12px;border:none;border-radius:10px;background:#dc2626;color:#fff;font-weight:700;cursor:pointer;";
-      pr.onclick = () => openWA([
-        "Namaste ji,",
-        `Sauda No. *${saudaNo}* / Bill No. *${billNo}* ke against *₹${amt}* payment abhi baki hai. Iske din *Delivery Date (${date})* se count kiye gaye hain, jise aaj *${days} din* ho chuke hain.`,
-        `*Seller party (${seller})* ka payment ke liye reminder aaya tha.`,
-        `Aap se vinanti hai ki kripya aaj-kal mein, jaldi se jald payment clear kara dein aur payment details / *UTR number* mere WhatsApp number *${OWNER_WA}* par send kar dein, taaki main *Seller party* ko wo details send kar sakoon.`,
-        "Dhanyawad,",
-        `*${FIRM_NAME}*`,
-        "",
-        `📌 Mujhe *Seller* ki taraf se baar-baar iske liye bolne par main aapko ye *"reminder message"* kar raha hoon, isliye anyatha ise kuch *"galat mat samjhiyega."*`
-      ].join("\n"));
-      shareBtn.parentElement.appendChild(pr);
+      pr.onclick = () => shareText(buildPRMessage(saudaNo, billNo, amt, date, seller), "Payment Reminder");
+      row.appendChild(pr);
     });
   }
 
-  const run = () => { hookDispatchModal(); hookCopyForFormattedText(); hookCards(); };
+  let timer = null;
+  const run = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      hookDispatchModalOnly();
+      hookCopy();
+      hookCards();
+    }, 120);
+  };
+
   new MutationObserver(run).observe(document.body || document.documentElement, { childList: true, subtree: true });
-  setTimeout(run, 500);
+  setTimeout(run, 400);
 })();
 </script>

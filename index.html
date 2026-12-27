@@ -478,8 +478,8 @@ A("Despatch",S.saudas.flatMap(s=>(s.dels||[]).map(d=>({Contract:s.cno,PurchaseBu
 A("Bills",S.bills.map(b=>({Bill:b.no,Date:fd(b.date),Party:pn(b.party),From:fd(b.from),To:fd(b.to),Amount:b.ta,Received:paid(b),Balance:bal(b)})));
 A("Party",S.parties.map(p=>({Name:p.name,GST:p.gst,Address:p.addr,Gaon:p.gaon,State:p.state,Mobile:p.phone})));
 const J=JSON.stringify({parties:S.parties,items:S.items,saudas:S.saudas,bills:S.bills,cfg:S.cfg}),CH=[];for(let i=0;i<J.length;i+=30000)CH.push({Data:J.slice(i,i+30000)});A("Data",CH);
-const dz=await claude.use("downloads");if(!dz)return toast("Download available nahi");try{await dz.save({filename:bkn()+"-Backup-"+today()+".xlsx",data:XLSX.write(wb,{type:"array",bookType:"xlsx"})});toast("Excel taiyar (Downloads me dekhein)")}catch(e){toast("Download nahi hua")}}
-const curList=k=>k==="item"?S.items.map(i=>i.name):opts(k);
+const curList=k=>k==="item"?S.items.map(i=>i.name):opts(k);XLSX.writeFile(wb,bkn()+"-Backup-"+today()+".xlsx");toast("Excel taiyar (Downloads me dekhein)");}
+
 function pkbox(h){let e=$("pk");if(!e){e=document.createElement("div");e.id="pk";e.style.cssText="position:fixed;inset:0;background:var(--bg);color:var(--tx);z-index:45;display:flex;flex-direction:column;padding:10px;padding-top:calc(10px + env(safe-area-inset-top,0px))";document.body.appendChild(e)}e.style.display="flex";e.innerHTML=h}
 function sp(id){pkbox(`<div class="r"><input id="pk_q" placeholder="Likhkar khojein…" oninput="spf('${id}')" autocomplete="off"><button onclick="$('pk').style.display='none'">✕ Band</button></div><div id="pk_l" style="overflow:auto;margin-top:8px;flex:1"></div>`);spf(id);$("pk_q").focus()}
 function spf(id){const w=$("pk_q").value.toLowerCase().split(/\s+/).filter(Boolean),A=SL[id]||[];

@@ -991,3 +991,46 @@ const idAttr=card?.dataset?.id||card?.dataset?.saudaId||"";
   setTimeout(inject,700);
 })();
 </script>
+<script>
+(function(){
+  function cleanPart(v){
+    return String(v||"").replace(/[\r\n]+/g," ").replace(/\s+/g," ").trim();
+  }
+  function getPartyName(id){
+    if(id==null||id==="")return "";
+    const db=(typeof S==="object"&&S)?S:{};
+    const p=(Array.isArray(db.parties)?db.parties:[]).find(x=>String(x.id)===String(id));
+    return p?(p.name||String(id)):String(id);
+  }
+  function buildPdfBaseName(){
+    const txt=(document.body&&document.body.innerText)||"";
+    const m=txt.match(/Sauda\s*(?:No\.?|#)\s*(\d+)/i);
+    const no=m?m[1]:"";
+    const db=(typeof S==="object"&&S)?S:{};
+    const list=Array.isArray(db.saudas)?db.saudas:[];
+    const s=no?list.find(x=>String(x.no)===String(no)):null;
+    if(!s)return null;
+    const seller=cleanPart(getPartyName(s.seller));
+    const buyer=cleanPart(getPartyName(s.buyer));
+    const prefix=s.no?`${s.no}-`:"";
+    return `${prefix}${seller}_${buyer}`;
+  }
+  function sanitizeForSave(name){
+    return String(name||"").replace(/[\\/:*?"<>|]+/g,"_");
+  }
+  const OrigFile=window.File;
+  if(typeof OrigFile==="function"){
+    window.File=function(parts,name,opts){
+      if(typeof name==="string"&&/\.pdf$/i.test(name)&&/sauda/i.test(name)){
+        const base=buildPdfBaseName();
+        if(base){
+          const safeName=sanitizeForSave(base)+".pdf";
+          return new OrigFile(parts,safeName,opts);
+        }
+      }
+      return new OrigFile(parts,name,opts);
+    };
+    window.File.prototype=OrigFile.prototype;
+  }
+})();
+</script>

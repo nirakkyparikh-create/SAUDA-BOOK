@@ -1262,6 +1262,19 @@ const idAttr=card?.dataset?.id||card?.dataset?.saudaId||"";
 })();
 </script>
 <script>
+(function(){
+  const FIRM_NAME = "M/s. Nirav Parikh";
+  const clean = t => String(t || "").replace(/\s+/g, " ").trim();
+
+  async function shareDC(text){
+    if(navigator.share){
+      try{ await navigator.share({ title: "Despatch Confirmation", text }); return; }
+      catch(e){ if(e && e.name === "AbortError") return; }
+    }
+    try{ if(navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(text); }catch(_){}
+    window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
+  }
+
   function buildDC(cardTxt){
     const pageTxt = document.body.innerText || "";
     const lines = pageTxt.split("\n").map(clean).filter(Boolean);
@@ -1272,7 +1285,6 @@ const idAttr=card?.dataset?.id||card?.dataset?.saudaId||"";
     const vehicle = clean((cardTxt.match(/VEHICLE\s*#\s*([^\s\n]+)/i) || [])[1] || "-");
     const billNo  = clean((cardTxt.match(/Bill No:\s*([^\s·•\n]+)/i) || [])[1] || "-");
 
-    // Banner se Seller aur Buyer (arrow ke aas-paas ki lines)
     const arrowIdx = lines.findIndex(l => l === "→" || l === "->");
     let factory = "";
     let buyer = "";
@@ -1294,7 +1306,6 @@ const idAttr=card?.dataset?.id||card?.dataset?.saudaId||"";
       buyer = clean(right.join(" "));
     }
 
-    // Rate: QUINTAL RATE ke baad wala ₹ number lo (Payment baki wala nahi)
     const qRateIdx = lines.findIndex(l => /QUINTAL\s*RATE/i.test(l));
     let rate = "";
     if(qRateIdx !== -1){
@@ -1302,15 +1313,13 @@ const idAttr=card?.dataset?.id||card?.dataset?.saudaId||"";
       rate = clean((slice.match(/₹\s*([\d,]+)/) || [])[1] || "");
     }
     if(!rate){
-      const cardNums = Array.from(pageTxt.matchAll(/₹\s*([\d,]+)/g)).map(m => m[1]);
-      rate = cardNums[0] || "";
+      const nums = Array.from(pageTxt.matchAll(/₹\s*([\d,]+)/g)).map(m => m[1]);
+      rate = nums[0] || "";
     }
 
-    // Item: ITEM label ke neeche wali line
     const itemIdx = lines.findIndex(l => /^ITEM$/i.test(l));
     const item = itemIdx !== -1 ? clean(lines[itemIdx + 1] || "Maal") : "Maal";
 
-    // Sauda Date: banner wali pehli date
     const allDates = Array.from(pageTxt.matchAll(/\b(\d{2}\/\d{2}\/\d{4})\b/g)).map(m => m[1]);
     const saudaDate = allDates[0] || date;
 
@@ -1342,3 +1351,30 @@ const idAttr=card?.dataset?.id||card?.dataset?.saudaId||"";
       `📌 Kripya gaadi receive karke *"OK / Received"* ka reply bhej dein.`
     ].join("\n");
   }
+
+  function addTruckButtons(){
+    const shareBtns = Array.from(document.querySelectorAll("button")).filter(b => /Share/i.test(b.textContent));
+    shareBtns.forEach(btn => {
+      const row = btn.parentElement;
+      if(!row || row.querySelector(".wa-dc-only-btn")) return;
+      const card = row.closest("div[class*='rounded'], div[class*='card']") || row.parentElement?.parentElement;
+      const txt = (card && card.innerText) || "";
+      if(!/QUANTITY|VEHICLE\s*#|Bill No:/i.test(txt)) return;
+
+      const dcBtn = document.createElement("button");
+      dcBtn.type = "button";
+      dcBtn.className = "wa-dc-only-btn";
+      dcBtn.title = "Despatch Confirmation";
+      dcBtn.textContent = "🚚";
+      dcBtn.style.cssText = "margin-left:6px;padding:10px 12px;border:none;border-radius:10px;background:#0f766e;color:#fff;font-size:15px;font-weight:700;cursor:pointer;";
+      dcBtn.onclick = () => shareDC(buildDC(txt));
+      row.appendChild(dcBtn);
+    });
+  }
+
+  let t = null;
+  const run = () => { clearTimeout(t); t = setTimeout(addTruckButtons, 150); };
+  new MutationObserver(run).observe(document.body || document.documentElement, { childList: true, subtree: true });
+  setTimeout(run, 400);
+})();
+</script>

@@ -762,33 +762,95 @@ function addQuickBtns(){
     if(b.dataset.qb)return;
     const card=b.closest("[data-id],[data-sauda-id],.card,.sauda-card,.bg-white")||b.parentElement?.parentElement;
 const idAttr=card?.dataset?.id||card?.dataset?.saudaId||"";
-const s=S.saudas.find(x=>String(x.id)===String(idAttr))||S.saudas[0];
-if(!s)return;
-    
-    const txt=(b.textContent||"").trim();
-    if(/del|dlv|delivery|edit|pdf|rem|🗑|🚚/i.test(oc+" "+txt))return;
-    //if(txt.length>5&&!/send/i.test(txt))return;
-    b.dataset.qb="1";
-    const cs=getComputedStyle(b);
-    const wrap=document.createElement("div");
-    wrap.style.cssText="display:flex;gap:8px;align-items:center;justify-content:flex-end;";
-    const mkBtn=(bg,bd,html,fn)=>{
-      const nb=document.createElement("button");
-      nb.className=b.className;
-      nb.style.cssText=`background:${bg};border-color:${bd};color:#fff;width:${cs.width};height:${cs.height};border-radius:${cs.borderRadius};display:inline-flex;align-items:center;justify-content:center;padding:0;`;
-      nb.innerHTML=html;
-      nb.onclick=e=>{e.stopPropagation();fn();};
-      return nb;
-    };
-    const b1=mkBtn("#2563eb","#1d4ed8","Both",()=>typeof mg==="function"?mg(s.id):shi(s.id,"both"));
-    const b2=mkBtn("#38bdf8","#0ea5e9",PDF_ICO,()=>open_(`<h2>📄 Sauda PDF</h2><div class="g" style="margin-top:10px"><button class="rem" style="background:#d9480f;border-color:#d9480f" onclick="spdf('${s.id}','seller',0)">⬇ Seller PDF</button><button class="rem" style="background:#25d366;border-color:#25d366" onclick="spdf('${s.id}','seller',1)">📤 Seller PDF Share</button><button class="rem" style="background:#d9480f;border-color:#d9480f" onclick="spdf('${s.id}','buyer',0)">⬇ Buyer PDF</button><button class="rem" style="background:#25d366;border-color:#25d366" onclick="spdf('${s.id}','buyer',1)">📤 Buyer PDF Share</button></div>`));
-    b.parentNode.insertBefore(wrap,b);
-    wrap.append(b,b1,b2);
+<script>
+(function(){
+  function getPartyName(id){
+    if(id==null||id==="")return "";
+    const db=(typeof S==="object"&&S)?S:{};
+    const p=(Array.isArray(db.parties)?db.parties:[]).find(x=>String(x.id)===String(id));
+    return p?(p.name||String(id)):String(id);
+  }
+  function buildBothMsg(sauda){
+    const s=sauda||{};
+    const buyer=getPartyName(s.buyer);
+    const seller=getPartyName(s.seller);
+    return [
+      "*Sauda #" + (s.no||"") + "*",
+      "Date: " + (s.date||""),
+      "Item: " + (s.item||""),
+      "Buyer: " + buyer,
+      "Seller: " + seller,
+      "Qty: " + (s.qty||"") + " " + (s.unit||""),
+      "Rate: " + (s.rate||"") + " / " + (s.runit||""),
+      s.payment ? "Payment: " + s.payment : "",
+      s.bardana ? "Bardana: " + s.bardana : "",
+      s.delivery ? "Delivery: " + s.delivery : "",
+      s.rnote ? "Note: " + s.rnote : ""
+    ].filter(Boolean).join("\n");
+  }
+  function findSaudaFromBtn(btn){
+    const db=(typeof S==="object"&&S)?S:{};
+    const list=Array.isArray(db.saudas)?db.saudas:[];
+    const row=btn.closest("[data-id],[data-sauda-id],tr,li,.card,.item");
+    const id=row&&(row.dataset.id||row.dataset.saudaId||row.getAttribute("data-id"));
+    if(id)return list.find(x=>String(x.id)===String(id)||String(x.no)===String(id));
+    const txt=(row?row.textContent:btn.parentElement?btn.parentElement.textContent:"")||"";
+    const m=txt.match(/#?\s*(\d{1,5})\b/);
+    if(m)return list.find(x=>String(x.no)===m[1]);
+    return null;
+  }
+  function addQuickBtns(){
+    const btns=document.querySelectorAll("button,a");
+    btns.forEach(b=>{
+      if(b.dataset.qb==="1")return;
+      const t=(b.textContent||"").trim().toLowerCase();
+      if(!/^(send|whatsapp)$/i.test(t)&&!/send/i.test(t))return;
+      if(b.closest("[data-qb-wrap]"))return;
+      b.dataset.qb="1";
+
+      const wrap=document.createElement("span");
+      wrap.dataset.qbWrap="1";
+      wrap.style.cssText="display:inline-flex;align-items:center;gap:6px;vertical-align:middle;";
+
+      const mk=(bg,bd,html,title,fn)=>{
+        const nb=document.createElement("button");
+        nb.type="button";
+        nb.title=title;
+        nb.innerHTML=html;
+        nb.style.cssText=`background:${bg};border:1px solid ${bd};color:#fff;padding:6px 10px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:4px;`;
+        nb.onclick=(e)=>{e.preventDefault();e.stopPropagation();fn(b);};
+        return nb;
+      };
+
+      const blueBtn=mk("#2563eb","#1d4ed8","B+S","Buyer & Seller dono ki detail ke saath WhatsApp",(orig)=>{
+        const s=findSaudaFromBtn(orig);
+        const msg=s?buildBothMsg(s):"Sauda details";
+        window.open("https://wa.me/?text="+encodeURIComponent(msg),"_blank");
+      });
+
+      const pdfIcon=`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg>`;
+      const pdfBtn=mk("#0284c7","#0369a1",pdfIcon+" PDF","PDF share",(orig)=>{
+        const s=findSaudaFromBtn(orig);
+        if(typeof sharePdf==="function")return sharePdf(s);
+        if(typeof exportPdf==="function")return exportPdf(s);
+        if(typeof window.print==="function")window.print();
+      });
+
+      if(b.parentNode){
+        b.parentNode.insertBefore(wrap,b);
+        wrap.append(b,blueBtn,pdfBtn);
+      }
+    });
+  }
+  const mo=new MutationObserver(addQuickBtns);
+  document.addEventListener("DOMContentLoaded",()=>{
+    addQuickBtns();
+    if(document.body)mo.observe(document.body,{childList:true,subtree:true});
   });
-}
-new MutationObserver(addQuickBtns).observe(document.body,{childList:true,subtree:true});
-setTimeout(addQuickBtns,600);
+  setTimeout(addQuickBtns,600);
+})();
 </script>
+
   
 
  <script>

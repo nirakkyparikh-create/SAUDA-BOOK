@@ -1329,8 +1329,14 @@ const idAttr=card?.dataset?.id||card?.dataset?.saudaId||"";
       rate = clean((pageTxt.match(/₹\s*([\d,]+)/) || [])[1] || "");
     }
 
-    const headDates = Array.from(lines.slice(0, itemIdx > 0 ? itemIdx + 4 : 12).join(" ").matchAll(/\b(\d{2}\/\d{2}\/\d{4})\b/g)).map(m => m[1]);
-    const saudaDate = headDates.find(d => d !== delivDate) || headDates[0] || delivDate;
+   const allDates = Array.from(pageTxt.matchAll(/\b(\d{2}\/\d{2}\/\d{4})\b/g)).map(m => m[1]);
+const bannerEl = Array.from(document.querySelectorAll("div")).find(el => {
+  const t = el.innerText || "";
+  return /ITEM/i.test(t) && /QUINTAL\s*RATE/i.test(t) && t.length < 500;
+});
+const bannerDates = bannerEl ? Array.from((bannerEl.innerText || "").matchAll(/\b(\d{2}\/\d{2}\/\d{4})\b/g)).map(m => m[1]) : [];
+const saudaDate = bannerDates[0] || allDates.find(d => d !== delivDate) || delivDate;
+        
 
     return [
       "```Despatch Confirmation```",

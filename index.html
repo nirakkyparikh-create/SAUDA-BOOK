@@ -1288,7 +1288,7 @@ const idAttr=card?.dataset?.id||card?.dataset?.saudaId||"";
     window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
   }
 
-    function buildDC(cardTxt){
+      function buildDC(cardTxt){
     const bodyTxt = document.body.innerText || "";
     const markerIdx = bodyTxt.search(/#\s*\d+\s*Dispatch History/i);
     const pageTxt = markerIdx !== -1 ? bodyTxt.slice(markerIdx) : bodyTxt;
@@ -1305,13 +1305,19 @@ const idAttr=card?.dataset?.id||card?.dataset?.saudaId||"";
     const hIdx = lines.findIndex(l => /Dispatch History/i.test(l));
     const itemIdx = lines.findIndex(l => /^ITEM$/i.test(l));
     if(hIdx !== -1 && itemIdx > hIdx + 1){
-      const raw = lines.slice(hIdx + 1, itemIdx).filter(l => l !== "→" && l !== "->" && !/QUINTAL\s*RATE/i.test(l));
+      const raw = lines
+        .slice(hIdx + 1, itemIdx)
+        .map(l => l.replace(/[→➜➔➝-]+/g, " ").trim())
+        .map(clean)
+        .filter(l => l && !/QUINTAL\s*RATE/i.test(l));
       if(raw.length >= 2){
         const mid = Math.ceil(raw.length / 2);
         seller = clean(raw.slice(0, mid).join(" "));
         buyer  = clean(raw.slice(mid).join(" "));
       }
     }
+    seller = seller.replace(/\s*[→➜➔➝-]+\s*$/g, "").trim();
+    buyer  = buyer.replace(/^\s*[→➜➔➝-]+\s*/g, "").trim();
 
     const qIdx = lines.findIndex(l => /QUINTAL\s*RATE/i.test(l));
     let rate = "";
@@ -1323,7 +1329,8 @@ const idAttr=card?.dataset?.id||card?.dataset?.saudaId||"";
       rate = clean((pageTxt.match(/₹\s*([\d,]+)/) || [])[1] || "");
     }
 
-    const saudaDate = (lines.slice(0, itemIdx > 0 ? itemIdx + 3 : 10).join(" ").match(/\b(\d{2}\/\d{2}\/\d{4})\b/) || [])[1] || delivDate;
+    const headDates = Array.from(lines.slice(0, itemIdx > 0 ? itemIdx + 4 : 12).join(" ").matchAll(/\b(\d{2}\/\d{2}\/\d{4})\b/g)).map(m => m[1]);
+    const saudaDate = headDates.find(d => d !== delivDate) || headDates[0] || delivDate;
 
     return [
       "```Despatch Confirmation```",
@@ -1348,6 +1355,7 @@ const idAttr=card?.dataset?.id||card?.dataset?.saudaId||"";
       "To kripya gaadi receive hone pe *\"OK / Received\"* ka reply karne ki vinanti... 🙏"
     ].join("\n");
   }
+
   
   
 

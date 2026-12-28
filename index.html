@@ -1266,6 +1266,19 @@ const idAttr=card?.dataset?.id||card?.dataset?.saudaId||"";
   const FIRM_NAME = "M/s. Nirav Parikh";
   const clean = t => String(t || "").replace(/\s+/g, " ").trim();
 
+  function parseDMY(s){
+    const m = String(s || "").match(/(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
+    return m ? new Date(+m[3], +m[2] - 1, +m[1]) : null;
+  }
+
+  function daysDirect(dateStr){
+    const dt = parseDMY(dateStr);
+    if(!dt) return 0;
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.max(0, Math.floor((today - dt) / 86400000));
+  }
+
   async function shareDC(text){
     if(navigator.share){
       try{ await navigator.share({ title: "Despatch Confirmation", text }); return; }
@@ -1276,80 +1289,96 @@ const idAttr=card?.dataset?.id||card?.dataset?.saudaId||"";
   }
 
   function buildDC(cardTxt){
-    const pageTxt = document.body.innerText || "";
+    const bodyTxt = document.body.innerText || "";
+    const markerIdx = bodyTxt.search(/#\s*\d+\s*Dispatch History/i);
+    const pageTxt = markerIdx !== -1 ? bodyTxt.slice(markerIdx) : bodyTxt;
     const lines = pageTxt.split("\n").map(clean).filter(Boolean);
 
-    const saudaNo = clean((pageTxt.match(/#\s*(\d+)\s*Dispatch History/i) || [])[1] || "");
-    const date    = clean((cardTxt.match(/(\d{2}\/\d{2}\/\d{4})/) || [])[1] || "");
-    const qty     = clean((cardTxt.match(/QUANTITY\s*([\d.,]+\s*QTL)/i) || [])[1] || "").replace(/\s*QTL/i, "");
-    const vehicle = clean((cardTxt.match(/VEHICLE\s*#\s*([^\s\n]+)/i) || [])[1] || "-");
-    const billNo  = clean((cardTxt.match(/Bill No:\s*([^\s·•\n]+)/i) || [])[1] || "-");
+    const saudaNo   = clean((pageTxt.match(/#\s*(\d+)\s*Dispatch History/i) || [])[1] || "");
+    const delivDate = clean((cardTxt.match(/(\d{2}\/\d{2}\/\d{4})/) || [])[1] || "");
+    const qty       = clean((cardTxt.match(/QUANTITY\s*([\d.,]+\s*QTL)/i) || [])[1] || "").replace(/\s*QTL/i, "");
+    const vehicle   = clean((cardTxt.match(/VEHICLE\s*#\s*([^\s\n]+)/i) || [])[1] || "-");
+    const billNo    = clean((cardTxt.match(/Bill No:\s*([^\s·•\n]+)/i) || [])[1] || "-");
 
-    const arrowIdx = lines.findIndex(l => l === "→" || l === "->");
-    let factory = "";
+    let seller = "";
     let buyer = "";
-    if(arrowIdx !== -1){
-      const left = [];
-      for(let i = arrowIdx - 1; i >= 0; i--){
-        if(/Dispatch History/i.test(lines[i])) break;
-        left.unshift(lines[i]);
-        if(left.length >= 3) break;
-      }
-      factory = clean(left.join(" "));
+    const banner = Array.from(document.querySelectorAll("div")).find(el => {
+      const bg = getComputedStyle(el).backgroundColor || "";
+      const t = el.innerText || "";
+      return /ITEM/i.test(t) && /QUINTAL\s*RATE/i.test(t) && (bg.includes("234") || bg.includes("249") || bg.includes("217") || el.className.includes("orange"));
+    });
 
-      const right = [];
-      for(let i = arrowIdx + 1; i < lines.length; i++){
-        if(/^(ITEM|QUINTAL RATE|TOTAL|DISPATCHED|PENDING)$/i.test(lines[i])) break;
-        right.push(lines[i]);
-        if(right.length >= 3) break;
+    if(banner){
+      const svgs = Array.from(banner.querySelectorAll("svg"));
+      const arrow = svgs.find(s => s.getBoundingClientRect().width >= 14 && s.getBoundingClientRect().width <= 60);
+      if(arrow){
+        const ar = arrow.getBoundingClientRect();
+        const walker = document.createTreeWalker(banner, NodeFilter.SHOW_TEXT);
+        const leftParts = [];
+        const rightParts = [];
+        let node;
+        while((node = walker.nextNode())){
+          const txt = clean(node.nodeValue);
+          if(!txt || /^(ITEM|QUINTAL\s*RATE|TOTAL|DISPATCHED|PENDING)$/i.test(txt)) continue;
+          const r = node.parentElement.getBoundingClientRect();
+          if(r.top > ar.bottom + 10) continue;
+          if(r.right <= ar.left + 8) leftParts.push({ x: r.left, y: r.top, txt });
+          else if(r.left >= ar.right - 8) rightParts.push({ x: r.left, y: r.top, txt });
+        }
+        leftParts.sort((a,b) => a.y - b.y || a.x - b.x);
+        rightParts.sort((a,b) => a.y - b.y || a.x - b.x);
+        seller = clean(leftParts.map(p => p.txt).join(" "));
+        buyer  = clean(rightParts.map(p => p.txt).join(" "));
       }
-      buyer = clean(right.join(" "));
     }
 
-    const qRateIdx = lines.findIndex(l => /QUINTAL\s*RATE/i.test(l));
+    const qIdx = lines.findIndex(l => /QUINTAL\s*RATE/i.test(l));
     let rate = "";
-    if(qRateIdx !== -1){
-      const slice = lines.slice(qRateIdx, qRateIdx + 4).join(" ");
+    if(qIdx !== -1){
+      const slice = lines.slice(qIdx, qIdx + 4).join(" ");
       rate = clean((slice.match(/₹\s*([\d,]+)/) || [])[1] || "");
     }
     if(!rate){
-      const nums = Array.from(pageTxt.matchAll(/₹\s*([\d,]+)/g)).map(m => m[1]);
-      rate = nums[0] || "";
+      rate = clean((pageTxt.match(/₹\s*([\d,]+)/) || [])[1] || "");
     }
 
-    const itemIdx = lines.findIndex(l => /^ITEM$/i.test(l));
-    const item = itemIdx !== -1 ? clean(lines[itemIdx + 1] || "Maal") : "Maal";
-
-    const allDates = Array.from(pageTxt.matchAll(/\b(\d{2}\/\d{2}\/\d{4})\b/g)).map(m => m[1]);
-    const saudaDate = allDates[0] || date;
+    const bannerDates = banner ? Array.from((banner.innerText || "").matchAll(/\b(\d{2}\/\d{2}\/\d{4})\b/g)).map(m => m[1]) : [];
+    const saudaDate = bannerDates[0] || delivDate;
 
     return [
-      "***Despatch Confirmation***",
+      "```Despatch Confirmation```",
       "",
-      `Namaste *${buyer || "Party"}* ji,`,
-      "Aaj roj",
-      "",
-      `• Delivery Date: *${date}*`,
-      `• Factory / Seller Name: *${factory || "Seller"}*`,
-      "se aapke",
-      `• Sauda No. *${saudaNo}*`,
-      `• Sauda Date: *${saudaDate}*`,
-      `• Item: *${item}*`,
-      `• Rate: *₹${rate}/Qtl*`,
-      "ka maal",
-      `• Truck No. *${vehicle}*`,
-      "",
-      "Mein Bharwa kar Delivery kar diya gaya hai.",
-      "",
-      `• Loaded Qty: *${qty} Qtl*`,
-      `• Dispatch Bill No.: *${billNo}*`,
-      `• Seller Party: *${factory || "Seller"}*`,
-      "",
-      "Dhanyawad,",
       `*${FIRM_NAME}*`,
+      "_CottonSeed Broker_",
+      "```DARYAPUR```",
       "",
-      `📌 Kripya gaadi receive karke *"OK / Received"* ka reply bhej dein.`
+      `• Buyer: *${buyer || "Party"}*`,
+      `• Seller: *${seller || "Seller"}*`,
+      "",
+      "`Sauda Details`",
+      `• Sauda No. / Date: *${saudaNo}* / *${saudaDate}*`,
+      "",
+      "`Despatch Details`",
+      `• Bill No. / Delivery Date: *${billNo}* / *${delivDate}*`,
+      `• Rate: *₹${rate}/Qtl*`,
+      `• Qtl: *${qty}*`,
+      `• Truck No.: *${vehicle}*`,
+      "",
+      "📌 Main aaj-roj bharwa kar delivery kar diya hai seth.",
+      "To kripya gaadi receive hone pe *\"OK / Received\"* ka reply karne ki vinanti... 🙏"
     ].join("\n");
+  }
+
+  function refreshDRLabels(){
+    document.querySelectorAll(".wa-dr-btn").forEach(btn => {
+      const card = btn.closest("div[class*='rounded'], div[class*='card']") || btn.parentElement;
+      const txt = (card && card.innerText) || "";
+      const m = txt.match(/(\d{2}\/\d{2}\/\d{4})/);
+      if(m){
+        const d = daysDirect(m[1]);
+        btn.textContent = `DR (${d}d)`;
+      }
+    });
   }
 
   function addTruckButtons(){
@@ -1370,6 +1399,7 @@ const idAttr=card?.dataset?.id||card?.dataset?.saudaId||"";
       dcBtn.onclick = () => shareDC(buildDC(txt));
       row.appendChild(dcBtn);
     });
+    refreshDRLabels();
   }
 
   let t = null;

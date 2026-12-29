@@ -1369,8 +1369,12 @@ const saudaDate = bannerDates[0] || allDates.find(d => d !== delivDate) || deliv
 
   function refreshDRLabels(){
     document.querySelectorAll(".wa-dr-btn").forEach(btn => {
-      const card = btn.closest("div[class*='rounded'], div[class*='card']") || btn.parentElement;
+      const card = btn.closest("div[class]") || btn.parentElement;
       const txt = (card && card.innerText) || "";
+      if(/✓\s*Poora|Poora/i.test(txt)){
+        btn.textContent = "DR (Done)";
+        return;
+      }
       const m = txt.match(/(\d{2}\/\d{2}\/\d{4})/);
       if(m){
         const d = daysDirect(m[1]);
@@ -1378,6 +1382,7 @@ const saudaDate = bannerDates[0] || allDates.find(d => d !== delivDate) || deliv
       }
     });
   }
+  
 
   function addTruckButtons(){
     const shareBtns = Array.from(document.querySelectorAll("button")).filter(b => /Share/i.test(b.textContent));

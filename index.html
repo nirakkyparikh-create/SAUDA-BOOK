@@ -1091,25 +1091,72 @@ const idAttr=card?.dataset?.id||card?.dataset?.saudaId||"";
   }
 
   function buildDRMessage(buyer, id, date, rate, qty, seller){
-    const days = daysNext(date);
-    return [
-      `Namaste *${buyer}* ji,`,
-      "",
-      `• Sauda No. *${id}*`,
-      `• Date: *${date}*`,
-      `• Rate: *₹${rate}/Qtl*`,
-      `• *${qty}* delivery abhi tak baki hai`,
-      `• saude ko *${days} din* ho chuke hain.`,
-      "",
-      `*Seller party (${seller})* ki taraf se bhi lagatar takeda aa raha hai.`,
-      `Aap se vinamra anurodh hai ki kripya aaj-kal mein, jaldi se jald delivery utha lein 🙏 taaki aage koi dikkat na aaye.`,
-      "",
-      "Dhanyawad,",
-      `*${FIRM_NAME}*`,
-      "",
-      `📌 Mujhe *Seller* ki taraf se baar-baar iske liye bolne par main aapko ye *"reminder message"* kar raha hoon, isliye anyatha ise kuch *"galat mat samjhiyega."*`
-    ].join("\n");
+  function getDRInfo(saudaId){
+  const s = (window.S && S.saudas || []).find(x => String(x.id) === String(saudaId) || String(x.no) === String(saudaId));
+  if(!s) return null;
+
+  const tot = typeof qn === "function" ? qn(s) : 0;
+  const dn = typeof done === "function" ? done(s) : 0;
+  const pend = Math.max(0, Math.round((tot - dn) * 100) / 100);
+
+  const dels = (s.dels || []).filter(d => d && d.date);
+  const lastDispDate = dels.length ? dels.map(d => d.date).sort().slice(-1)[0] : "";
+
+  const refDate = lastDispDate || s.date || "";
+  const refDays = refDate ? daysDirect(fd(refDate)) : 0;
+
+  return { s, tot, dn, pend, lastDispDate, refDate, refDays };
+}
+
+function buildDRMessage(buyer, id, date, rate, qty, seller){
+  const info = getDRInfo(id);
+  const s = info ? info.s : null;
+
+  const bParty = s ? (S.parties.find(x => x.id === s.buyer) || {}) : {};
+  const sParty = s ? (S.parties.find(x => x.id === s.seller) || {}) : {};
+
+  const bName = (s ? pn(s.buyer) : buyer) || buyer;
+  const sName = (s ? pn(s.seller) : seller) || seller;
+  const bGaon = bParty.gaon ? ` (${bParty.gaon})` : "";
+  const sGaon = sParty.gaon ? ` (${sParty.gaon})` : "";
+
+  const saudaNo = s ? s.no : id;
+  const saudaDate = s ? fd(s.date) : date;
+  const trueRate = s && s.rate ? s.rate : rate;
+  const pendText = info ? `${info.pend} Qtl` : qty;
+
+  let bakiLine = `• Baki Delivery: *${pendText}*`;
+  if(info && info.lastDispDate){
+    bakiLine += ` (Aakhri Dispatch: *${fd(info.lastDispDate)}* · *${info.refDays} din*)`;
+  } else if(info){
+    bakiLine += ` (Saude ko *${info.refDays} din* ho chuke hain)`;
   }
+
+  return [
+    "`Baki Delivery Reminder`",
+    "",
+    "*M/s. Nirav Parikh*",
+    "_CottonSeed Broker_",
+    "DARYAPUR",
+    "",
+    `Namaste *${bName}* ji${bGaon},`,
+    "",
+    `Seller: *${sName}*${sGaon} se aapka neeche bataye saude ki quantity dispatch hona baaki hai:`,
+    "",
+    `• Sauda No. *${saudaNo}*`,
+    `• Sauda Date: *${saudaDate}*`,
+    `• Rate: *₹${trueRate}/Qtl*`,
+    bakiLine,
+    "",
+    "To please jaldi se jaldi dispatch / lift kara lein 🙏 taaki aage koi dikkat na aaye.",
+    "",
+    "Dhanyawad,",
+    "*M/s. Nirav Parikh*",
+    "",
+    `📌 Mujhe *Seller* ki taraf se baar-baar iske liye bolne par main aapko ye *"reminder message"* kar raha hoon, isliye anyatha ise kuch *"galat mat samjhiyega."*`
+  ].join("\n");
+}
+
 
   function buildPRMessage(saudaNo, billNo, amt, date, seller){
     const days = daysNext(date);

@@ -1090,7 +1090,6 @@ const idAttr=card?.dataset?.id||card?.dataset?.saudaId||"";
     window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
   }
 
-  function buildDRMessage(buyer, id, date, rate, qty, seller){
   function getDRInfo(saudaId){
   const s = (window.S && S.saudas || []).find(x => String(x.id) === String(saudaId) || String(x.no) === String(saudaId));
   if(!s) return null;

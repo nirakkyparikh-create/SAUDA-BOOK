@@ -1417,11 +1417,10 @@ const saudaDate = bannerDates[0] || allDates.find(d => d !== delivDate) || deliv
           const topRow = document.createElement("div");
           topRow.style.display = "flex";
           topRow.style.gap = "8px";
-          const delBtn = btns[btns.length - 1];
-          btns.slice(0, -1).forEach(b => topRow.appendChild(b));
-          wrap.innerHTML = "";
-          wrap.appendChild(topRow);
-          wrap.appendChild(delBtn);
+          btns.forEach(b => topRow.appendChild(b));
+wrap.innerHTML = "";
+wrap.appendChild(topRow);
+          
         }
       }
     });

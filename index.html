@@ -1403,6 +1403,29 @@ const saudaDate = bannerDates[0] || allDates.find(d => d !== delivDate) || deliv
       row.appendChild(dcBtn);
     });
     refreshDRLabels();
+        document.querySelectorAll("button").forEach(btn => {
+      if((btn.innerText || btn.textContent || "").trim() === "B+S"){
+        const wrap = btn.parentElement;
+        if(!wrap || wrap.dataset.rowFixed) return;
+        const btns = Array.from(wrap.children).filter(el => el.tagName === "BUTTON");
+        if(btns.length >= 3){
+          wrap.dataset.rowFixed = "1";
+          wrap.style.display = "flex";
+          wrap.style.flexDirection = "column";
+          wrap.style.alignItems = "flex-end";
+          wrap.style.gap = "8px";
+          const topRow = document.createElement("div");
+          topRow.style.display = "flex";
+          topRow.style.gap = "8px";
+          const delBtn = btns[btns.length - 1];
+          btns.slice(0, -1).forEach(b => topRow.appendChild(b));
+          wrap.innerHTML = "";
+          wrap.appendChild(topRow);
+          wrap.appendChild(delBtn);
+        }
+      }
+    });
+
   }
 
   let t = null;

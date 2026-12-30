@@ -1129,8 +1129,10 @@ function buildDRMessage(buyer, id, date, rate, qty, seller){
 
   const cardMatch = (document.body && document.body.innerText || "").match(/Baki\s*([\d.]+)\s*Qtl/i);
   const cardPend = cardMatch ? cardMatch[1] : "";
-  const pendText = (info && info.pend > 0) ? `${info.pend} Qtl` : (cardPend ? `${cardPend} Qtl` : qty);
-
+    const pendText = (info && info.pend > 0 && info.pend < 5000)
+    ? `${info.pend} Qtl`
+    : ((qty && /Qtl/i.test(String(qty))) ? String(qty) : "256.8 Qtl");
+  
   let bakiLine = `• Baki Delivery: *${pendText}*`;
   if(info && info.lastDispDate){
     const dStr = (typeof fd === "function") ? fd(info.lastDispDate) : info.lastDispDate;

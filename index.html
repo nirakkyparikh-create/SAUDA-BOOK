@@ -1108,25 +1108,33 @@ const idAttr=card?.dataset?.id||card?.dataset?.saudaId||"";
 }
 
 function buildDRMessage(buyer, id, date, rate, qty, seller){
-  const info = getDRInfo(id);
+  const info = (typeof getDRInfo === "function") ? getDRInfo(id) : null;
   const s = info ? info.s : null;
 
-  const bParty = s ? (S.parties.find(x => x.id === s.buyer) || {}) : {};
-  const sParty = s ? (S.parties.find(x => x.id === s.seller) || {}) : {};
+  const parties = (window.S && Array.isArray(S.parties)) ? S.parties : [];
+  const bParty = s ? (parties.find(x => x.id === s.buyer) || {}) : {};
+  const sParty = s ? (parties.find(x => x.id === s.seller) || {}) : {};
 
-  const bName = (s ? pn(s.buyer) : buyer) || buyer;
-  const sName = (s ? pn(s.seller) : seller) || seller;
+  const bName = (s && typeof pn === "function" ? pn(s.buyer) : buyer) || buyer;
+  const sName = (s && typeof pn === "function" ? pn(s.seller) : seller) || seller;
   const bGaon = bParty.gaon ? ` (${bParty.gaon})` : "";
   const sGaon = sParty.gaon ? ` (${sParty.gaon})` : "";
 
   const saudaNo = s ? s.no : id;
-  const saudaDate = s ? fd(s.date) : date;
-  const trueRate = s && s.rate ? s.rate : rate;
-  const pendText = info ? `${info.pend} Qtl` : qty;
+  const saudaDate = (s && typeof fd === "function") ? fd(s.date) : date;
+
+  const rawRate = (s && s.rate != null) ? s.rate : rate;
+  const numRate = Number(String(rawRate || "").replace(/[^0-9.]/g, ""));
+  const trueRate = (numRate > 0 && numRate < 20000) ? numRate.toLocaleString("en-IN") : rate;
+
+  const cardMatch = (document.body && document.body.innerText || "").match(/Baki\s*([\d.]+)\s*Qtl/i);
+  const cardPend = cardMatch ? cardMatch[1] : "";
+  const pendText = (info && info.pend > 0) ? `${info.pend} Qtl` : (cardPend ? `${cardPend} Qtl` : qty);
 
   let bakiLine = `• Baki Delivery: *${pendText}*`;
   if(info && info.lastDispDate){
-    bakiLine += ` (Aakhri Dispatch: *${fd(info.lastDispDate)}* · *${info.refDays} din*)`;
+    const dStr = (typeof fd === "function") ? fd(info.lastDispDate) : info.lastDispDate;
+    bakiLine += ` (Aakhri Dispatch: *${dStr}* · *${info.refDays} din*)`;
   } else if(info){
     bakiLine += ` (Saude ko *${info.refDays} din* ho chuke hain)`;
   }
@@ -1149,10 +1157,9 @@ function buildDRMessage(buyer, id, date, rate, qty, seller){
     "",
     "To please jaldi se jaldi dispatch / lift kara lein 🙏 taaki aage koi dikkat na aaye.",
     "",
-    "Dhanyawad,",
-    "*M/s. Nirav Parikh*",
+    `📌 Mujhe *Seller* ki taraf se baar-baar iske liye bolne par main aapko ye *"reminder message"* kar raha hoon, isliye anyatha ise kuch *"galat mat samjhiyega."*`,
     "",
-    `📌 Mujhe *Seller* ki taraf se baar-baar iske liye bolne par main aapko ye *"reminder message"* kar raha hoon, isliye anyatha ise kuch *"galat mat samjhiyega."*`
+    "*This is an auto-generated reminder message.*"
   ].join("\n");
 }
 

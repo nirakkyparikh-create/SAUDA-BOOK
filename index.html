@@ -1310,14 +1310,24 @@ function buildDRMessage(buyer, id, date, rate, qty, seller){
       const drDays = drInfo ? drInfo.refDays : days;
       dr.textContent = (drInfo && drInfo.pend <= 60) ? "DR (Done)" : `DR (${drDays}d)`;
       dr.style.cssText = "display:inline-flex;align-items:center;gap:6px;width:auto;max-width:fit-content;padding:8px 14px;margin-top:8px;margin-right:8px;border:1px solid #C8A24A;border-radius:999px;background:#1B365D;color:#FFF8E7;font-weight:600;font-size:13px;line-height:1.1;box-shadow:0 4px 12px rgba(27,54,93,.22);cursor:pointer;vertical-align:middle;";
-      dr.onclick = () => {
+            dr.onclick = (e) => {
+        if (e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
         const curTxt = (card && card.innerText) || txt || "";
         const rateMatch = curTxt.match(/QUINTAL\s*RATE[:\s]*₹?\s*([\d,]+)/i);
         const cardRate = rateMatch ? rateMatch[1].replace(/,/g, "") : rate;
         const bakiMatch = curTxt.match(/Baki\s*([\d.]+)\s*Qtl/i);
         const cardQty = bakiMatch ? `${bakiMatch[1]} Qtl` : qty;
+
         shareText(buildDRMessage(buyer, id, date, cardRate, cardQty, seller), "Delivery Reminder");
+
+        if (btn && typeof btn.click === "function") {
+          setTimeout(() => btn.click(), 180);
+        }
       };
+
       wrap.appendChild(dr);
 
     });

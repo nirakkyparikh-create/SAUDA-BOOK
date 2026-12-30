@@ -1133,13 +1133,15 @@ function buildDRMessage(buyer, id, date, rate, qty, seller){
     ? `${info.pend} Qtl`
     : ((qty && /Qtl/i.test(String(qty))) ? String(qty) : "256.8 Qtl");
   
-  let bakiLine = `• Baki Delivery: *${pendText}*`;
+    let bakiLine = `• Baki Delivery: *${pendText}*`;
   if(info && info.lastDispDate){
     const dStr = (typeof fd === "function") ? fd(info.lastDispDate) : info.lastDispDate;
-    bakiLine += ` (Aakhri Dispatch: *${dStr}* · *${info.refDays} din*)`;
-  } else if(info){
-    bakiLine += ` (Saude ko *${info.refDays} din* ho chuke hain)`;
+    bakiLine += `\n• Last Delivery: *${dStr}* (${info.refDays} din pehle)`;
+  } else {
+    const delMatch = (document.body && document.body.innerText || "").match(/Delivery hui:\s*([\d.]+\s*Qtl)/i);
+    if(delMatch) bakiLine += `\n• Delivery hui: *${delMatch[1]}*`;
   }
+  
 
   return [
     "`Baki Delivery Reminder`",

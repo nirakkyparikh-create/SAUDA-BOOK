@@ -1281,7 +1281,8 @@ function buildDRMessage(buyer, id, date, rate, qty, seller){
       const id     = (txt.match(/#\s*ID:\s*(\d+)/i) || [])[1] || "";
       const seller = clean((txt.match(/SELLER\s*([^\n]+)/i) || [])[1] || "");
       const buyer  = clean((txt.match(/BUYER\s*([^\n]+)/i) || [])[1] || "");
-      const rate   = clean((txt.match(/₹\s*([\d,]+)/) || [])[1] || "");
+      const rate = clean((txt.match(/QUINTAL\s*RATE[:\s]*₹?\s*([\d,]+)/i) || txt.match(/₹\s*([\d,]+)/) || [])[1] || "");
+      
       const qty    = clean((txt.match(/QUANTITY:\s*([^\n]+)/i) || [])[1] || "");
       const date   = clean((txt.match(/(\d{2}\/\d{2}\/\d{4})/) || [])[1] || "");
       const days   = daysNext(date);
@@ -1292,12 +1293,14 @@ function buildDRMessage(buyer, id, date, rate, qty, seller){
                   const drInfo = (typeof getDRInfo === "function") ? getDRInfo(id) : null;
       const drDays = drInfo ? drInfo.refDays : days;
       dr.textContent = (drInfo && drInfo.pend <= 60) ? "DR (Done)" : `DR (${drDays}d)`;
-      dr.style.cssText = "display:inline-flex;align-items:center;gap:6px;width:auto;max-width:fit-content;padding:8px 14px;margin-top:8px;margin-right:8px;border:1px solid #C8A24A;border-radius:999px;background:#1B365D;color:#FFF8E7;font-weight:600;font-size:13px;line-height:1.1;box-shadow:0 4px 12px rgba(27,54,93,.22);cursor:pointer;vertical-align:middle;";
       dr.onclick = () => {
-        const info = (typeof getDRInfo === "function") ? getDRInfo(id) : drInfo;
-        const cleanRate = (info && info.s && info.s.rate) ? info.s.rate : rate;
-        const cleanQty = info ? `${info.pend} Qtl` : qty;
-        shareText(buildDRMessage(buyer, id, date, cleanRate, cleanQty, seller), "Delivery Reminder");
+  const rateMatch = txt.match(/QUINTAL\s*RATE[:\s]*₹?\s*([\d,]+)/i);
+  const cardRate = rateMatch ? rateMatch[1].replace(/,/g, "") : rate;
+  const bakiMatch = txt.match(/Baki\s*([\d.]+)\s*Qtl/i);
+  const cardQty = bakiMatch ? `${bakiMatch[1]} Qtl` : qty;
+  shareText(buildDRMessage(buyer, id, date, cardRate, cardQty, seller), "Delivery Reminder");
+};
+      
       };
       wrap.appendChild(dr);
 

@@ -1098,11 +1098,17 @@ const idAttr=card?.dataset?.id||card?.dataset?.saudaId||"";
   const dn = typeof done === "function" ? done(s) : 0;
   const pend = Math.max(0, Math.round((tot - dn) * 100) / 100);
 
-  const dels = (s.dels || []).filter(d => d && d.date);
-  const lastDispDate = dels.length ? dels.map(d => d.date).sort().slice(-1)[0] : "";
+    const dels = (s.dels || s.dispatches || s.deliveries || []).filter(d => d && (d.date || d.dt));
+  const parseD = (v) => {
+    const str = String(v || "");
+    const m = str.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    return m ? new Date(`${m[3]}-${m[2]}-${m[1]}`).getTime() : (new Date(str).getTime() || 0);
+  };
+  const lastObj = dels.length ? dels.slice().sort((a, b) => parseD(a.date || a.dt) - parseD(b.date || b.dt)).slice(-1)[0] : null;
+  const lastDispDate = lastObj ? (lastObj.date || lastObj.dt) : "";
 
   const refDate = lastDispDate || s.date || "";
-  const refDays = refDate ? daysDirect(fd(refDate)) : 0;
+  const refDays = refDate ? (typeof daysDirect === "function" ? daysDirect(/^\d{2}\/\d{2}\/\d{4}$/.test(refDate) ? refDate : (typeof fd === "function" ? fd(refDate) : refDate)) : 0) : 0;
 
   return { s, tot, dn, pend, lastDispDate, refDate, refDays };
 }
@@ -1133,14 +1139,20 @@ function buildDRMessage(buyer, id, date, rate, qty, seller){
     ? `${info.pend} Qtl`
     : ((qty && /Qtl/i.test(String(qty))) ? String(qty) : "256.8 Qtl");
   
-    let bakiLine = `• Baki Delivery: *${pendText}*`;
+      let bakiLine = `• Baki Delivery: *${pendText}*`;
   if(info && info.lastDispDate){
-    const dStr = (typeof fd === "function") ? fd(info.lastDispDate) : info.lastDispDate;
-    bakiLine += `\n• Last Delivery: *${dStr}* (${info.refDays} din pehle)`;
+    const rawD = info.lastDispDate;
+    const dStr = /^\d{2}\/\d{2}\/\d{4}$/.test(rawD) ? rawD : (typeof fd === "function" ? fd(rawD) : rawD);
+    bakiLine += `\n• Aakhri Dispatch: *${dStr}* (${info.refDays} din pehle)`;
   } else {
-    const delMatch = (document.body && document.body.innerText || "").match(/Delivery hui:\s*([\d.]+\s*Qtl)/i);
-    if(delMatch) bakiLine += `\n• Delivery hui: *${delMatch[1]}*`;
+    const saudaCard = Array.from(document.querySelectorAll("div[class*='rounded'], div[class*='card']"))
+      .find(el => new RegExp("#\\s*ID:\\s*" + String(saudaNo || id)).test(el.innerText || ""));
+    const delMatch = (saudaCard && saudaCard.innerText || "").match(/Delivery hui:\s*([\d.]+\s*Qtl)/i);
+    if(delMatch && !/^0(\.0+)?\s*Qtl$/i.test(delMatch[1])) {
+      bakiLine += `\n• Delivery hui: *${delMatch[1]}*`;
+    }
   }
+
   
 
   return [
